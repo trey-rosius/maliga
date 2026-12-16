@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceClient } from "@/lib/amplify-server";
 import {
+  alternateAttestationCode,
   formatPublicDonorLabel,
   normalizeAttestationCode,
   type DonorVisibilityMode,
@@ -36,7 +37,7 @@ interface ExtractedReceiptPayload {
 }
 
 /**
- * Public zero-PII Attestation Code Lookup (`GET /api/attestations/ATT-XXXX-XXXX`).
+ * Public zero-PII Attestation Code Lookup (`GET /api/attestations/MLG-XXXX-XXXX`).
  * Allows anonymous donors to independently verify the exact receipt, goods photo,
  * and SHA-256 certificate linked to their contribution without exposing their real
  * name, email, phone number, or bank/MoMo transaction reference.
@@ -52,7 +53,7 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          "Invalid Attestation Code format. Expected ATT-XXXX-XXXX (e.g. ATT-DOUA-2026).",
+          "Invalid Attestation Code format. Expected MLG-XXXX-XXXX (e.g. MLG-DOUA-2026).",
       },
       { status: 400 }
     );
@@ -60,6 +61,7 @@ export async function GET(
 
   const service = getServiceClient();
 
+  const altCode = alternateAttestationCode(normalized);
   const { data: pledge, error } = await service
     .from("funding_pledges")
     .select(
@@ -110,7 +112,8 @@ export async function GET(
       )
     `
     )
-    .eq("attestation_code", normalized)
+    .in("attestation_code", [normalized, altCode])
+    .limit(1)
     .maybeSingle();
 
   if (error) {

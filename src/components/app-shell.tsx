@@ -159,7 +159,7 @@ function AppHeaderInner() {
         },
         {
           href: "/apply",
-          label: isFr ? "Inscrire un orphelinat" : "Register Orphanage",
+          label: isFr ? "Inscrire une organisation" : "Register Organization",
           shortLabel: isFr ? "Inscrire" : "Register",
           icon: Building2,
           show: !actor && !authLoading,

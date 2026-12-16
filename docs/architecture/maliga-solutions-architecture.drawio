@@ -15,7 +15,7 @@
           <mxGeometry x="20" y="100" width="275" height="880" as="geometry" />
         </mxCell>
 
-        <mxCell id="actor-donors" value="&lt;b&gt;Global Donors &amp;amp; CSR Sponsors&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Browse Recommended vetted homes&lt;br&gt;• Upload MoMo/bank slip (AI PII-scrubbed)&lt;br&gt;• Receive blinded &lt;b&gt;ATT-XXXX-XXXX&lt;/b&gt; code&lt;br&gt;• 3-state visibility: Anonymous (Default), Alias, Public&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+        <mxCell id="actor-donors" value="&lt;b&gt;Global Donors &amp;amp; CSR Sponsors&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Browse Recommended vetted homes&lt;br&gt;• Upload MoMo/bank slip (AI PII-scrubbed)&lt;br&gt;• Receive blinded &lt;b&gt;MLG-XXXX-XXXX&lt;/b&gt; code&lt;br&gt;• 3-state visibility: Anonymous (Default), Alias, Public&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
           <mxGeometry x="38" y="140" width="240" height="145" as="geometry" />
         </mxCell>
 
@@ -23,7 +23,7 @@
           <mxGeometry x="38" y="305" width="240" height="145" as="geometry" />
         </mxCell>
 
-        <mxCell id="actor-public" value="&lt;b&gt;Public Auditors &amp;amp; Judges&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Public Verification Ledger (/)&lt;br&gt;• Look up &lt;b&gt;ATT-XXXX-XXXX&lt;/b&gt; anonymously&lt;br&gt;• Live &lt;code&gt;verify_ledger_integrity()&lt;/code&gt;&lt;br&gt;• Embeddable Verified Seal SVG (/api/seal)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F47A20;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+        <mxCell id="actor-public" value="&lt;b&gt;Public Auditors &amp;amp; Judges&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Public Verification Ledger (/)&lt;br&gt;• Look up &lt;b&gt;MLG-XXXX-XXXX&lt;/b&gt; anonymously&lt;br&gt;• Live &lt;code&gt;verify_ledger_integrity()&lt;/code&gt;&lt;br&gt;• Embeddable Verified Seal SVG (/api/seal)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F47A20;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
           <mxGeometry x="38" y="470" width="240" height="140" as="geometry" />
         </mxCell>
 
@@ -86,7 +86,7 @@
           <mxGeometry x="788" y="300" width="344" height="190" as="geometry" />
         </mxCell>
 
-        <mxCell id="postgres-pseudonymous" value="&lt;b&gt;Pseudonymous Donor Vault (RLS-Protected)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;b&gt;funding_pledges&lt;/b&gt;: zero anon access; donor identity &amp;amp; bank ref strictly private&lt;br&gt;• Blinded &lt;b&gt;attestation_code&lt;/b&gt; (&lt;code&gt;ATT-XXXX-XXXX&lt;/code&gt;)&lt;br&gt;• Off-chain &lt;b&gt;visibility_mode&lt;/b&gt; (&lt;code&gt;ANONYMOUS&lt;/code&gt; | &lt;code&gt;ALIAS&lt;/code&gt; | &lt;code&gt;PUBLIC&lt;/code&gt;) editable anytime without breaking SHA-256&lt;br&gt;• &lt;code&gt;sanitized_payment_receipt_s3_key&lt;/code&gt; (PII-scrubbed slip)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF9F1;strokeColor=#1F9D3A;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#123C24;" vertex="1" parent="1">
+        <mxCell id="postgres-pseudonymous" value="&lt;b&gt;Pseudonymous Donor Vault (RLS-Protected)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;b&gt;funding_pledges&lt;/b&gt;: zero anon access; donor identity &amp;amp; bank ref strictly private&lt;br&gt;• Blinded &lt;b&gt;attestation_code&lt;/b&gt; (&lt;code&gt;MLG-XXXX-XXXX&lt;/code&gt;)&lt;br&gt;• Off-chain &lt;b&gt;visibility_mode&lt;/b&gt; (&lt;code&gt;ANONYMOUS&lt;/code&gt; | &lt;code&gt;ALIAS&lt;/code&gt; | &lt;code&gt;PUBLIC&lt;/code&gt;) editable anytime without breaking SHA-256&lt;br&gt;• &lt;code&gt;sanitized_payment_receipt_s3_key&lt;/code&gt; (PII-scrubbed slip)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF9F1;strokeColor=#1F9D3A;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#123C24;" vertex="1" parent="1">
           <mxGeometry x="788" y="510" width="344" height="195" as="geometry" />
         </mxCell>
 
@@ -107,7 +107,7 @@
           <mxGeometry x="1203" y="505" width="360" height="270" as="geometry" />
         </mxCell>
 
-        <mxCell id="cost-trust-box" value="&lt;b&gt;GLOBAL SCALE &amp;amp; UNIT ECONOMICS&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#28190F;&quot;&gt;• &lt;b&gt;~$0.005–$0.01&lt;/b&gt; per audited delivery (Nova Pro + Titan + S3)&lt;br&gt;• &lt;b&gt;$0/month&lt;/b&gt; baseline on Amplify Gen 3 Basic Free Tier&lt;br&gt;• Works worldwide across any currency/region&lt;br&gt;• Zero custody · Zero child faces · Zero donor PII on-chain&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8D6;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+        <mxCell id="cost-trust-box" value="&lt;b&gt;GLOBAL SCALE &amp;amp; UNIT ECONOMICS&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#28190F;&quot;&gt;• &lt;b&gt;~$0.005–$0.01&lt;/b&gt; per audited delivery (Nova Pro + Titan + S3)&lt;br&gt;• &lt;b&gt;$0/month&lt;/b&gt; baseline on Amplify Gen 3 Basic Free Tier&lt;br&gt;• Works worldwide across any currency/region&lt;br&gt;• Zero custody · Zero child faces · Zero donor PII on ledger&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8D6;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
           <mxGeometry x="1203" y="795" width="360" height="165" as="geometry" />
         </mxCell>
 

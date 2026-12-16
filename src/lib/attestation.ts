@@ -2,20 +2,30 @@ import crypto from "node:crypto";
 
 export type DonorVisibilityMode = "ANONYMOUS" | "ALIAS" | "PUBLIC";
 
-const CODE_REGEX = /^ATT-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+const CODE_REGEX = /^(?:MLG|ATT)-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 /**
- * Generates a non-identifying blinded attestation code (e.g. ATT-8F3A-9C21).
+ * Generates a non-identifying blinded attestation code (e.g. MLG-8F3A-9C21).
  * Safe to reference publicly without exposing donor PII.
  */
 export function generateAttestationCode(): string {
   const hex = crypto.randomBytes(4).toString("hex").toUpperCase();
-  return `ATT-${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
+  return `MLG-${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
 }
 
 export function normalizeAttestationCode(raw: string): string | null {
   const cleaned = raw.trim().toUpperCase().replace(/\s+/g, "");
   return CODE_REGEX.test(cleaned) ? cleaned : null;
+}
+
+/**
+ * Returns the legacy/rebranded alternate prefix (`MLG-` <-> `ATT-`) so
+ * existing links remain backward-compatible across the Maliga rebrand.
+ */
+export function alternateAttestationCode(code: string): string {
+  if (code.startsWith("MLG-")) return `ATT-${code.slice(4)}`;
+  if (code.startsWith("ATT-")) return `MLG-${code.slice(4)}`;
+  return code;
 }
 
 export function shortAttestationPrefix(code: string): string {

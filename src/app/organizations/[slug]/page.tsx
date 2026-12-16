@@ -1463,7 +1463,7 @@ export default function OrganizationProfilePage() {
                 {
                   id: "ANONYMOUS" as const,
                   label: isFr ? "Anonyme" : "Anonymous",
-                  sub: "ATT-XXXX",
+                  sub: "MLG-XXXX",
                 },
                 {
                   id: "ALIAS" as const,
@@ -1520,8 +1520,8 @@ export default function OrganizationProfilePage() {
             )}
             <p className="text-[11px] leading-relaxed text-ink-500 dark:text-zinc-400">
               {isFr
-                ? "Aucune donnée personnelle n'est scellée dans la chaîne SHA-256. Un code ATT-XXXX-XXXX privé est généré pour vérifier la livraison à tout moment."
-                : "Zero donor PII is written into the SHA-256 chain. You'll receive a private ATT-XXXX-XXXX code to verify receipts & delivery publicly anytime."}
+                ? "Aucune donnée personnelle n'est scellée dans le registre SHA-256. Un code MLG-XXXX-XXXX privé est généré pour vérifier la livraison à tout moment."
+                : "Zero donor PII is written into the SHA-256 ledger. You'll receive a private MLG-XXXX-XXXX code to verify receipts & delivery publicly anytime."}
             </p>
           </div>
 

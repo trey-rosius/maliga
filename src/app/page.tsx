@@ -236,8 +236,8 @@ export default function PublicLedgerPage() {
               tint: "bg-emerald-50 text-status-verified dark:bg-emerald-950/50 dark:text-emerald-400",
               title: isFr ? "Mes dons & reçus" : "My Donations",
               desc: isFr
-                ? "Historique, codes ATT & preuves"
-                : "History, ATT codes & receipts",
+                ? "Historique, codes MLG & preuves"
+                : "History, MLG codes & receipts",
             }
           : {
               href: "/apply",
@@ -251,7 +251,7 @@ export default function PublicLedgerPage() {
               href: "#attestation-lookup",
               icon: Lock,
               tint: "bg-orange-50 text-tangerine dark:bg-orange-950/50 dark:text-orange-400",
-              title: isFr ? "Vérifier un code ATT" : "Verify ATT Code",
+              title: isFr ? "Vérifier un code MLG" : "Verify MLG Code",
               desc: isFr
                 ? "Suivi anonyme de votre don"
                 : "Anonymous receipt lookup",
@@ -373,25 +373,25 @@ export default function PublicLedgerPage() {
 
               <p className="mx-auto max-w-xl text-sm leading-relaxed text-amber-100/80 sm:text-base">
                 {isFr
-                  ? "Pas une cagnotte : Maliga vérifie les dons directs vers les orphelinats, reçu par reçu et photo par photo."
-                  : "Not a crowdfunding wallet—Maliga independently verifies direct donations to vetted orphanages, receipt by receipt."}
+                  ? "Pas une cagnotte : Maliga audite les reçus de marché, contrôle les prix locaux et scelle une preuve cryptographique de livraison pour des causes vérifiées."
+                  : "Not a crowdfunding wallet—Maliga audits market receipts, checks local prices, and seals cryptographic proof of delivery for vetted causes."}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
                   href="/donor"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm transition hover:bg-amber-50"
+                  className="pressable inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm hover:bg-amber-50"
                 >
                   <HeartHandshake className="h-4 w-4 text-tangerine" />
-                  {isFr ? "Soutenir un foyer" : "Donate to a Home"}
+                  {isFr ? "Financer une cause vérifiée" : "Fund a Verified Cause"}
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/apply"
-                  className="inline-flex items-center gap-2 rounded-full bg-sunburst px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm transition hover:bg-amber-300"
+                  className="pressable inline-flex items-center gap-2 rounded-full bg-sunburst px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm hover:bg-amber-300"
                 >
                   <Building2 className="h-4 w-4" />
-                  {isFr ? "Inscrire mon orphelinat" : "Register My Orphanage"}
+                  {isFr ? "Inscrire mon organisation" : "Register Organization"}
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -471,73 +471,79 @@ export default function PublicLedgerPage() {
         ) : (
           <section className="space-y-4">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {/* Path 1: For Donors */}
-              <div className="flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-xs transition hover:border-forest-900/35 dark:border-dark-border dark:bg-dark-surface sm:p-7">
+              {/* Path 1: For Donors, Foundations & CSR */}
+              <div className="card-elevated flex flex-col justify-between rounded-3xl bg-surface p-6 dark:bg-dark-surface sm:p-7">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 rounded-full bg-sunburst-soft px-3 py-1 text-xs font-bold text-forest-900 dark:bg-amber-950/60 dark:text-sunburst">
                     <HeartHandshake className="h-3.5 w-3.5 text-tangerine" />
-                    {isFr ? "Pour les donateurs" : "For Donors & Sponsors"}
+                    {isFr
+                      ? "Pour donateurs, fondations & RSE"
+                      : "For Donors, Foundations & CSR"}
                   </div>
                   <h2 className="text-xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-2xl">
                     {isFr
-                      ? "Je veux soutenir un orphelinat"
-                      : "I want to support an orphanage"}
+                      ? "Je veux financer une cause vérifiée"
+                      : "I want to fund a vetted cause"}
                   </h2>
                   <p className="text-sm leading-relaxed text-ink-500 dark:text-zinc-400">
                     {isFr
-                      ? "Choisissez un foyer vérifié, envoyez 100 % directement par Mobile Money, banque ou fournisseur, et recevez la preuve vérifiée."
-                      : "Pick a verified home, send 100% directly via Mobile Money, bank, or local supplier, and see verified delivery proof."}
+                      ? "Choisissez une organisation vérifiée, payez directement un grossiste local ou un compte vérifié, et inspectez le reçu audité par IA et la preuve de livraison."
+                      : "Pick a vetted organization, pay a local wholesaler or verified account directly, and inspect AI-audited receipt and delivery proof."}
                   </p>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
                     href="/donor"
-                    className="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-forest-950"
+                    className="pressable inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-forest-950"
                   >
-                    {isFr ? "Voir les foyers vérifiés" : "Browse Verified Homes"}
+                    {isFr
+                      ? "Parcourir les causes vérifiées"
+                      : "Browse Verified Causes"}
                     <ArrowUpRight className="h-4 w-4 text-sunburst" />
                   </Link>
                 </div>
               </div>
 
-              {/* Path 2: For Orphanages & Children's Homes (Highlighted!) */}
-              <div className="flex flex-col justify-between rounded-3xl border-2 border-sunburst bg-[#FFFDF5] p-6 shadow-xs transition hover:border-tangerine dark:border-amber-500/60 dark:bg-amber-950/20 sm:p-7">
+              {/* Path 2: For Charities, NGOs & Orphanages */}
+              <div className="card-elevated flex flex-col justify-between rounded-3xl border-2 border-sunburst bg-[#FFFDF5] p-6 dark:border-amber-500/60 dark:bg-amber-950/20 sm:p-7">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 rounded-full bg-sunburst px-3 py-1 text-xs font-extrabold text-forest-900">
                     <Building2 className="h-3.5 w-3.5" />
                     {isFr
-                      ? "Pour les orphelinats & foyers"
-                      : "For Orphanages & Children's Homes"}
+                      ? "Pour associations, ONG & orphelinats"
+                      : "For Charities, NGOs & Orphanages"}
                   </div>
                   <h2 className="text-xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-2xl">
                     {isFr
-                      ? "Je gère un orphelinat ou un foyer"
-                      : "I run an orphanage or children's home"}
+                      ? "Je dirige une organisation caritative"
+                      : "I run a charitable organization"}
                   </h2>
                   <p className="text-sm leading-relaxed text-ink-600 dark:text-zinc-300">
                     {isFr
-                      ? "Créez gratuitement le profil de votre foyer en 3 étapes simples pour être vérifié, publier vos besoins et recevoir des dons directs."
-                      : "Create your home's free profile in 3 simple steps to get verified, list what you need, and receive direct support."}
+                      ? "Faites vérifier votre organisation en 3 étapes, publiez vos besoins via web ou WhatsApp, et bâtissez un historique auditable qui inspire confiance aux donateurs."
+                      : "Verify your organization in 3 steps, publish supply needs via web or WhatsApp, and build an auditable track record donors trust."}
                   </p>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
                     href="/apply"
-                    className="inline-flex items-center gap-2 rounded-full bg-tangerine px-5 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-forest-900"
+                    className="pressable inline-flex items-center gap-2 rounded-full bg-tangerine px-5 py-3 text-sm font-extrabold text-white shadow-xs hover:bg-forest-900"
                   >
                     {isFr
-                      ? "Inscrire mon orphelinat (Gratuit)"
-                      : "Register My Orphanage (Free)"}
+                      ? "Inscrire mon organisation (Gratuit)"
+                      : "Register Organization (Free)"}
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
-                  <Link
-                    href={actor ? "/org" : "/login"}
-                    className="text-xs font-bold text-forest-900 underline underline-offset-4 hover:text-tangerine dark:text-sunburst"
-                  >
-                    {isFr
-                      ? "Déjà inscrit ? Se connecter"
-                      : "Already registered? Sign in"}
-                  </Link>
+                  {!actor && (
+                    <Link
+                      href="/login"
+                      className="text-xs font-bold text-forest-900 underline underline-offset-4 hover:text-tangerine dark:text-sunburst"
+                    >
+                      {isFr
+                        ? "Déjà inscrit ? Se connecter"
+                        : "Already registered? Sign in"}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -577,18 +583,18 @@ export default function PublicLedgerPage() {
           </section>
         )}
 
-        {/* Editorial "Numbers Say" Impact Strip */}
-        <section className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-border bg-surface p-7 dark:border-dark-border dark:bg-dark-surface lg:grid-cols-12 sm:p-9">
+        {/* Editorial "Live Ledger Totals" Impact Strip */}
+        <section className="card-elevated grid grid-cols-1 items-center gap-8 rounded-3xl bg-surface p-7 dark:bg-dark-surface lg:grid-cols-12 sm:p-9">
           <div className="space-y-2 lg:col-span-4">
             <h2 className="text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white">
               <span className="highlight-brush">
-                {isFr ? "Les chiffres parlent" : "Numbers Say"}
+                {isFr ? "Totaux du registre en direct" : "Live Ledger Totals"}
               </span>
             </h2>
             <p className="text-sm text-ink-500 dark:text-zinc-400">
               {isFr
-                ? "Impact réel vérifié sur le terrain à Douala et Yaoundé."
-                : "Verified grassroots impact across Douala & Yaoundé."}
+                ? "Impact réel vérifié sur le terrain pour les causes auditées."
+                : "Real-time AI-audited procurement & delivery impact."}
             </p>
           </div>
 
@@ -618,7 +624,7 @@ export default function PublicLedgerPage() {
                 {loading ? "—" : data?.kpis.activeVettedOrgs ?? 0}
               </p>
               <p className="mt-1 text-xs font-medium text-ink-500 dark:text-zinc-400">
-                {isFr ? "Foyers vérifiés" : "Vetted homes"}
+                {isFr ? "Organisations vérifiées" : "Vetted organizations"}
               </p>
             </div>
             <div>
@@ -718,7 +724,7 @@ export default function PublicLedgerPage() {
                 return (
                   <article
                     key={item.proofId}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition hover:border-forest-900/35 hover:shadow-sm dark:border-dark-border dark:bg-dark-surface"
+                    className="card-elevated group flex flex-col overflow-hidden rounded-2xl bg-surface dark:bg-dark-surface"
                   >
                     {/* Visual Header with Signature White Location Pin Pill */}
                     <div className="relative h-48 w-full bg-surface-sub dark:bg-receipt-bg">

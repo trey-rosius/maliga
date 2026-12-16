@@ -59,9 +59,9 @@ interface AttestationRecord {
 }
 
 const SAMPLE_CODES = [
-  { code: "ATT-DOUA-2026", tagEn: "Anonymous", tagFr: "Anonyme" },
-  { code: "ATT-CLB1-2026", tagEn: "Group Alias", tagFr: "Alias Groupe" },
-  { code: "ATT-YAO1-2026", tagEn: "Public CSR", tagFr: "Public RSE" },
+  { code: "MLG-DOUA-2026", tagEn: "Anonymous", tagFr: "Anonyme" },
+  { code: "MLG-CLB1-2026", tagEn: "Group Alias", tagFr: "Alias Groupe" },
+  { code: "MLG-YAO1-2026", tagEn: "Public CSR", tagFr: "Public RSE" },
 ] as const;
 
 export function AttestationLookup({ compact = false }: { compact?: boolean }) {
@@ -122,8 +122,8 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-forest-800 dark:text-sunburst">
             <EyeOff className="h-3.5 w-3.5 text-tangerine" />
             {isFr
-              ? "Vérification anonyme · Zéro PII sur la chaîne"
-              : "Anonymous Donor Self-Verification · Zero PII On-Chain"}
+              ? "Vérification anonyme · Zéro PII sur le registre"
+              : "Anonymous Donor Self-Verification · Zero PII on Ledger"}
           </div>
           <h3
             className={`mt-1 font-extrabold tracking-tight text-ink-900 dark:text-white ${
@@ -136,8 +136,8 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           </h3>
           <p className="mt-0.5 text-xs text-ink-500 dark:text-zinc-400">
             {isFr
-              ? "Collez votre code privé ATT-XXXX-XXXX pour inspecter le reçu du marché et la livraison — sans jamais exposer votre nom."
-              : "Paste your private ATT-XXXX-XXXX code to verify the exact market receipt, goods photo, and orphanage delivery — while staying completely anonymous."}
+              ? "Collez votre code privé MLG-XXXX-XXXX pour inspecter le reçu audité par IA, la photo des vivres et la livraison confirmée — en restant totalement anonyme."
+              : "Paste your private MLG-XXXX-XXXX code to inspect the AI-audited market receipt, goods photo, and confirmed delivery — while staying completely anonymous."}
           </p>
         </div>
       </div>
@@ -155,7 +155,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
             type="text"
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
-            placeholder="ATT-DOUA-2026"
+            placeholder="MLG-DOUA-2026"
             aria-label={
               isFr ? "Code d'attestation" : "Blinded Attestation Code"
             }
@@ -212,7 +212,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                   {isFr ? result.publicLabelFr : result.publicLabelEn}
                 </span>
                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                  {result.visibilityMode} · ZERO PII ON-CHAIN
+                  {result.visibilityMode} · ZERO PII ON LEDGER
                 </span>
               </div>
               <p className="mt-1.5 text-sm font-bold text-ink-900 dark:text-white">

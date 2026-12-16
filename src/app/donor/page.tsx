@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   Building2,
+  CheckCircle2,
   HeartHandshake,
   MapPin,
   ReceiptText,
@@ -715,55 +716,86 @@ function DonorPortalContent() {
                 : "No vetted homes match your search."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredOrgs.map((org) => {
               const activeNeeds = [...org.openNeeds, ...org.fundedNeeds];
               const canFund = activeNeeds.length > 0;
               const topNeed = activeNeeds[0];
+              const turnaroundText = formatTurnaroundDuration(
+                org.responsiveness?.avgProofHours ?? null,
+                lang
+              );
+              const verifiedLabel = isFr
+                ? org.stats.verifiedCount === 1
+                  ? "1 livraison vérifiée"
+                  : `${org.stats.verifiedCount} livraisons vérifiées`
+                : org.stats.verifiedCount === 1
+                  ? "1 verified delivery"
+                  : `${org.stats.verifiedCount} verified deliveries`;
+              const openNeedsLabel = isFr
+                ? org.stats.openCount === 1
+                  ? "1 besoin ouvert"
+                  : `${org.stats.openCount} besoins ouverts`
+                : org.stats.openCount === 1
+                  ? "1 open need"
+                  : `${org.stats.openCount} open needs`;
 
               return (
                 <article
                   key={org.id}
-                  className="flex flex-col rounded-2xl border border-border bg-surface p-6 transition hover:border-forest-800/40 dark:border-dark-border dark:bg-dark-surface"
+                  className="card-elevated flex flex-col rounded-2xl bg-surface p-5 dark:bg-dark-surface"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-500 dark:text-zinc-400">
-                      <MapPin className="h-3.5 w-3.5 text-tangerine" />
-                      {org.region_public}
+                  {/* 1. Quiet Eyebrow: Location on left, crisp numeric rating on right */}
+                  <div className="flex items-center justify-between gap-2 text-xs text-ink-500 dark:text-zinc-400">
+                    <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-tangerine/85" />
+                      <span className="truncate">{org.region_public}</span>
                     </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <TrustTierBadge tier={org.trust_tier} lang={lang} />
-                      {org.responsiveness?.tier === "FAST_RESPONDER" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sunburst px-2.5 py-0.5 text-[11px] font-extrabold text-forest-900">
-                          <Star className="h-3 w-3 fill-forest-900 text-forest-900" />
-                          {org.responsiveness_rating != null
-                            ? Number(org.responsiveness_rating).toFixed(1)
-                            : "5.0"}{" "}
-                          · {isFr ? "Preuve rapide" : "Fast Responder"}
-                        </span>
-                      ) : org.responsiveness?.tier === "RESPONSIVE" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
-                          <Star className="h-3 w-3 fill-current" />
-                          {org.responsiveness_rating != null
-                            ? `${Number(org.responsiveness_rating).toFixed(1)} · `
-                            : ""}
-                          {isFr ? "Réactif" : "Responsive"}
-                        </span>
-                      ) : null}
-                    </div>
+                    {org.responsiveness_rating != null && (
+                      <span
+                        title={
+                          org.responsiveness?.tier === "FAST_RESPONDER"
+                            ? isFr
+                              ? "Preuve rapide · Note Trust Ops"
+                              : "Fast Responder · Trust Ops Rating"
+                            : isFr
+                              ? "Note Trust Ops"
+                              : "Trust Ops Rating"
+                        }
+                        className="tabular-mono inline-flex shrink-0 items-center gap-1 font-semibold text-ink-900 dark:text-zinc-100"
+                      >
+                        <Star className="h-3.5 w-3.5 fill-sunburst text-amber-500" />
+                        {Number(org.responsiveness_rating).toFixed(1)}
+                      </span>
+                    )}
                   </div>
 
-                  <h3 className="mt-3 text-lg font-bold tracking-tight text-ink-900 dark:text-white">
-                    <Link
-                      href={`/organizations/${org.slug}`}
-                      className="hover:text-forest-900 hover:underline dark:hover:text-emerald-300"
-                    >
-                      {org.name}
-                    </Link>
-                  </h3>
+                  {/* 2. Primary Subject: Organization Name + Single Restrained Trust Tier */}
+                  <div className="mt-2.5 flex items-start justify-between gap-2.5">
+                    <h3 className="text-[17px] font-bold leading-snug tracking-[-0.015em] text-ink-900 dark:text-white">
+                      <Link
+                        href={`/organizations/${org.slug}`}
+                        className="transition-colors duration-150 hover:text-forest-800 dark:hover:text-sunburst"
+                      >
+                        {org.name}
+                      </Link>
+                    </h3>
+                  </div>
+
+                  {/* 3. Trust Provenance Line (single restrained badge + inline vouched provenance) */}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                    <TrustTierBadge tier={org.trust_tier} lang={lang} />
+                    {org.responsiveness?.tier === "FAST_RESPONDER" && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
+                        <Zap className="h-3 w-3 text-tangerine" />
+                        {turnaroundText ??
+                          (isFr ? "Preuve rapide" : "Fast responder")}
+                      </span>
+                    )}
+                  </div>
 
                   {org.vouched_by_org_name && (
-                    <div className="mt-2">
+                    <div className="mt-2.5">
                       <VouchedByBadge
                         voucherOrgName={org.vouched_by_org_name}
                         lang={lang}
@@ -772,89 +804,106 @@ function DonorPortalContent() {
                     </div>
                   )}
 
-                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-500 dark:text-zinc-400">
-                    <Users className="h-3.5 w-3.5" />
-                    <span>
-                      {org.beneficiary_count ?? "—"}{" "}
-                      {isFr ? "bénéficiaires" : "beneficiaries"}
+                  {/* 4. Clean Key Metrics (zero dangling dots, proper singular/plural) */}
+                  <dl className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500 dark:text-zinc-400">
+                    <div className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 opacity-70" />
+                      <dd className="tabular-nums">
+                        {org.beneficiary_count ?? "—"}{" "}
+                        {isFr ? "bénéficiaires" : "beneficiaries"}
+                      </dd>
+                    </div>
+                    <span aria-hidden="true" className="text-border dark:text-dark-border">
+                      •
                     </span>
-                    <span>·</span>
-                    <span>
-                      {org.stats.verifiedCount}{" "}
-                      {isFr ? "livraisons vérifiées" : "verified deliveries"}
-                    </span>
-                    {formatTurnaroundDuration(
-                      org.responsiveness?.avgProofHours ?? null,
-                      lang
-                    ) && (
-                      <>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-0.5 font-semibold text-forest-900 dark:text-sunburst">
-                          <Zap className="h-3 w-3 text-tangerine" />
-                          {formatTurnaroundDuration(
-                            org.responsiveness?.avgProofHours ?? null,
-                            lang
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </p>
+                    <dd className="tabular-nums">{verifiedLabel}</dd>
+                    {org.responsiveness?.tier !== "FAST_RESPONDER" &&
+                      turnaroundText && (
+                        <>
+                          <span aria-hidden="true" className="text-border dark:text-dark-border">
+                            •
+                          </span>
+                          <dd className="inline-flex items-center gap-0.5 font-medium text-ink-900 dark:text-zinc-200">
+                            <Zap className="h-3 w-3 text-tangerine" />
+                            {turnaroundText}
+                          </dd>
+                        </>
+                      )}
+                  </dl>
 
-                  {/* Calm Need Summary */}
-                  <div className="mt-5 rounded-xl bg-surface-sub p-4 dark:bg-dark-canvas">
+                  {/* 5. Focused Funding Callout Surface */}
+                  <div className="mt-4 rounded-xl bg-surface-sub/85 px-3.5 py-3 ring-1 ring-inset ring-forest-900/[0.05] dark:bg-dark-canvas dark:ring-white/[0.06]">
                     {org.stats.totalOpenXaf > 0 ? (
                       <>
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="tabular-mono text-base font-bold text-ink-900 dark:text-white">
-                            {formatXaf(org.stats.totalOpenXaf)}
-                          </span>
-                          <span className="text-xs text-ink-500">
-                            {org.stats.openCount}{" "}
-                            {isFr ? "besoin(s)" : "open need(s)"}
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="tabular-mono text-[15px] font-bold text-ink-900 dark:text-white">
+                              {formatXaf(org.stats.totalOpenXaf)}
+                            </span>
+                            <span className="tabular-mono text-[11px] text-ink-500">
+                              {formatUsd(org.stats.totalOpenUsd)}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-medium text-ink-500 dark:text-zinc-400">
+                            {openNeedsLabel}
                           </span>
                         </div>
                         {topNeed && (
-                          <p className="mt-1.5 truncate text-xs text-ink-500 dark:text-zinc-400">
+                          <p className="mt-1 truncate text-xs text-ink-500 dark:text-zinc-400">
                             {isFr ? topNeed.title_fr : topNeed.title_en}
                           </p>
                         )}
                       </>
                     ) : (
-                      <p className="text-xs font-medium text-status-verified">
-                        {isFr
-                          ? "Tous les besoins actuels sont couverts"
-                          : "All current needs funded"}
-                      </p>
+                      <div className="flex items-center gap-2 text-xs font-medium text-status-verified">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {isFr
+                            ? "Tous les besoins actuels sont financés"
+                            : "All current needs funded"}
+                        </span>
+                      </div>
                     )}
                   </div>
 
-                  {/* Clean Actions */}
-                  <div className="mt-auto flex items-center gap-2 pt-5">
-                    {actor &&
+                  {/* 6. Intentional Tactile Actions (no dead disabled Fund button when funded!) */}
+                  <div className="mt-auto flex items-center gap-2 pt-4">
+                    {canFund &&
+                    actor &&
                     (actor.role === "DONOR" || actor.role === "ADMIN") ? (
                       <button
                         type="button"
-                        disabled={!canFund}
                         onClick={() => openFundOrganization(org)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-forest-950 disabled:opacity-45 cursor-pointer"
+                        className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-950 cursor-pointer"
                       >
                         <HeartHandshake className="h-3.5 w-3.5 text-sunburst" />
                         {isFr ? "Soutenir" : "Fund"}
                       </button>
-                    ) : actor ? null : (
+                    ) : canFund && !actor ? (
                       <Link
                         href={`/login?next=${encodeURIComponent(`/organizations/${org.slug}`)}`}
-                        className="flex flex-1 items-center justify-center rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-950"
+                        className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-950"
                       >
+                        <HeartHandshake className="h-3.5 w-3.5 text-sunburst" />
                         {isFr ? "Soutenir" : "Fund"}
                       </Link>
-                    )}
+                    ) : null}
 
                     <Link
                       href={`/organizations/${org.slug}`}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-full border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-ink-900 transition hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200"
+                      className={`pressable flex flex-1 items-center justify-center gap-1 rounded-full px-4 py-2.5 text-xs font-semibold ${
+                        canFund
+                          ? "bg-surface text-ink-900 ring-1 ring-inset ring-forest-900/15 hover:bg-surface-sub dark:bg-dark-canvas dark:text-zinc-200 dark:ring-white/15"
+                          : "bg-surface-sub text-ink-900 ring-1 ring-inset ring-forest-900/10 hover:bg-border/60 dark:bg-dark-canvas dark:text-zinc-100 dark:ring-white/15"
+                      }`}
                     >
-                      {isFr ? "Voir détails" : "View Details"}
+                      {canFund
+                        ? isFr
+                          ? "Voir détails"
+                          : "View Details"
+                        : isFr
+                          ? "Voir le dossier & preuves"
+                          : "View Dossier & Proofs"}
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -1457,7 +1506,7 @@ function DonorPortalContent() {
                 {
                   id: "ANONYMOUS" as const,
                   label: isFr ? "Anonyme" : "Anonymous",
-                  sub: "ATT-XXXX",
+                  sub: "MLG-XXXX",
                 },
                 {
                   id: "ALIAS" as const,
@@ -1514,8 +1563,8 @@ function DonorPortalContent() {
             )}
             <p className="text-[11px] leading-relaxed text-ink-500 dark:text-zinc-400">
               {isFr
-                ? "Aucune donnée personnelle n'est scellée dans la chaîne SHA-256. Vous recevrez un code ATT-XXXX-XXXX privé pour vérifier votre livraison à tout moment."
-                : "Your real name, email, and bank ref are never written to the SHA-256 chain. You'll receive a private ATT-XXXX-XXXX code to self-verify delivery anytime."}
+                ? "Aucune donnée personnelle n'est scellée dans le registre SHA-256. Vous recevrez un code MLG-XXXX-XXXX privé pour vérifier votre livraison à tout moment."
+                : "Your real name, email, and bank ref are never written to the SHA-256 ledger. You'll receive a private MLG-XXXX-XXXX code to self-verify delivery anytime."}
             </p>
           </div>
 
