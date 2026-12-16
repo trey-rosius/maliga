@@ -20,6 +20,7 @@ import {
   Store,
   ChevronDown,
   ChevronUp,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { getBrowserBackend } from "@/lib/amplify-browser";
@@ -1029,14 +1030,26 @@ export default function ApplyOrganizationPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-full bg-forest-900 px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+              aria-busy={submitting}
+              className="pressable inline-flex items-center gap-2 rounded-full bg-forest-900 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-forest-950 disabled:cursor-wait disabled:opacity-90 cursor-pointer"
             >
-              {submitting
-                ? "..."
-                : isFr
-                  ? "Soumettre ma Demande de Vérification"
-                  : "Submit Organization Application"}
-              <ArrowRight className="h-4 w-4 text-emerald-400" />
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                  <span>
+                    {isFr ? "Envoi de votre demande…" : "Submitting application…"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {isFr
+                      ? "Soumettre ma Demande de Vérification"
+                      : "Submit Organization Application"}
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-sunburst" />
+                </>
+              )}
             </button>
           </div>
         </form>

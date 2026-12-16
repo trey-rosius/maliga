@@ -25,6 +25,7 @@ import {
   X,
   Star,
   Zap,
+  Loader2,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
 import { TrustTierBadge, VouchedByBadge } from "@/components/trust-badges";
@@ -1534,9 +1535,17 @@ export default function OrganizationProfilePage() {
           <button
             type="submit"
             disabled={submitting || !selectedNeedId}
-            className="w-full rounded-full bg-forest-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+            aria-busy={submitting}
+            className="pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-950 disabled:opacity-85 cursor-pointer"
           >
-            {submitting ? "..." : t.donor.submitPledge}
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                <span>{isFr ? "Enregistrement du don…" : "Recording pledge…"}</span>
+              </>
+            ) : (
+              t.donor.submitPledge
+            )}
           </button>
         </form>
       </dialog>

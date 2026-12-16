@@ -34,6 +34,7 @@ import {
   FileText,
   ShieldCheck,
   Lock,
+  Loader2,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
 import { LoadingBanner } from "@/components/loading-ui";
@@ -1722,13 +1723,19 @@ export default function OrgWorkspaceClient({
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-forest-900 px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-forest-950 disabled:opacity-60 cursor-pointer"
+                  aria-busy={savingProfile}
+                  className="pressable inline-flex items-center justify-center gap-2 rounded-full bg-forest-900 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-forest-950 disabled:cursor-wait disabled:opacity-90 cursor-pointer"
                 >
-                  {savingProfile
-                    ? "..."
-                    : lang === "fr"
-                      ? "Enregistrer mon profil & documents"
-                      : "Save Organization Profile & Vetting Docs"}
+                  {savingProfile ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                      <span>{lang === "fr" ? "Enregistrement…" : "Saving profile…"}</span>
+                    </>
+                  ) : lang === "fr" ? (
+                    "Enregistrer mon profil & documents"
+                  ) : (
+                    "Save Organization Profile & Vetting Docs"
+                  )}
                 </button>
               </form>
             ) : activeTab === "payout" ? (
@@ -1882,13 +1889,19 @@ export default function OrgWorkspaceClient({
                 <button
                   type="submit"
                   disabled={savingPayout}
-                  className="w-full rounded-full bg-forest-900 px-5 py-3 text-xs font-bold text-white hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+                  aria-busy={savingPayout}
+                  className="pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-xs font-bold text-white hover:bg-forest-950 disabled:cursor-wait disabled:opacity-90 cursor-pointer"
                 >
-                  {savingPayout
-                    ? "..."
-                    : lang === "fr"
-                      ? "Enregistrer les Coordonnées de Réception"
-                      : "Save Mobile Money & Bank Details"}
+                  {savingPayout ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                      <span>{lang === "fr" ? "Enregistrement…" : "Saving payout details…"}</span>
+                    </>
+                  ) : lang === "fr" ? (
+                    "Enregistrer les Coordonnées de Réception"
+                  ) : (
+                    "Save Mobile Money & Bank Details"
+                  )}
                 </button>
               </form>
             ) : activeTab === "need" ? (
@@ -2198,17 +2211,25 @@ export default function OrgWorkspaceClient({
                   <button
                     type="submit"
                     disabled={postingNeed}
-                    className="w-full rounded-full bg-forest-900 px-5 py-3 text-xs font-bold text-white hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+                    aria-busy={postingNeed}
+                    className="pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-xs font-bold text-white hover:bg-forest-950 disabled:cursor-wait disabled:opacity-90 cursor-pointer"
                   >
-                    {postingNeed
-                      ? "..."
-                      : editingNeedId
-                        ? lang === "fr"
-                          ? "Enregistrer les Modifications"
-                          : "Save Changes"
-                        : lang === "fr"
-                          ? "Publier le Besoin"
-                          : "Publish Need Request"}
+                    {postingNeed ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                        <span>{lang === "fr" ? "Publication…" : "Publishing…"}</span>
+                      </>
+                    ) : editingNeedId ? (
+                      lang === "fr" ? (
+                        "Enregistrer les Modifications"
+                      ) : (
+                        "Save Changes"
+                      )
+                    ) : lang === "fr" ? (
+                      "Publier le Besoin"
+                    ) : (
+                      "Publish Need Request"
+                    )}
                   </button>
                 </form>
 

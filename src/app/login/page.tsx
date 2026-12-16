@@ -10,6 +10,7 @@ import {
   KeyRound,
   RefreshCw,
   ArrowLeft,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { getBrowserBackend } from "@/lib/amplify-browser";
@@ -311,10 +312,22 @@ function PasswordlessLoginContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-forest-950 disabled:opacity-60 cursor-pointer"
+                aria-busy={loading}
+                className="pressable flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-semibold text-white hover:bg-forest-950 disabled:cursor-wait disabled:opacity-90 cursor-pointer"
               >
-                {loading ? "..." : t.auth.submitSendCode}
-                <ArrowRight className="h-4 w-4 text-sunburst" />
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                    <span>
+                      {isFr ? "Envoi du code…" : "Sending code…"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t.auth.submitSendCode}</span>
+                    <ArrowRight className="h-4 w-4 text-sunburst" />
+                  </>
+                )}
               </button>
             </form>
           ) : (
@@ -372,10 +385,26 @@ function PasswordlessLoginContent() {
               <button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+                aria-busy={loading}
+                className={`pressable flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 px-5 py-3 text-sm font-semibold text-white hover:bg-forest-950 cursor-pointer ${
+                  loading
+                    ? "disabled:cursor-wait disabled:opacity-90"
+                    : "disabled:cursor-not-allowed disabled:opacity-45"
+                }`}
               >
-                {loading ? "..." : t.auth.submitVerifyCode}
-                <ArrowRight className="h-4 w-4 text-sunburst" />
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-sunburst" />
+                    <span>
+                      {isFr ? "Vérification et connexion…" : "Verifying & signing in…"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t.auth.submitVerifyCode}</span>
+                    <ArrowRight className="h-4 w-4 text-sunburst" />
+                  </>
+                )}
               </button>
 
               <div className="flex items-center justify-center pt-1">
@@ -404,8 +433,8 @@ function PasswordlessLoginContent() {
               className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sunburst bg-[#FFFDF5] px-4 py-3 text-xs font-extrabold text-forest-900 transition hover:bg-sunburst dark:border-amber-600/60 dark:bg-amber-950/30 dark:text-sunburst"
             >
               {isFr
-                ? "Vous gérez un orphelinat ? Inscrire mon foyer gratuitement →"
-                : "Run an orphanage or home? Register your home for free →"}
+                ? "Vous dirigez une association, ONG ou orphelinat ? Inscrire mon organisation →"
+                : "Run a charity, NGO, or orphanage? Register your organization →"}
             </Link>
           </div>
         </div>
