@@ -1,0 +1,25 @@
+{
+  "name": "attesta-trust-layer",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Maliga Trust Layer",
+      "emailAndPassword": {
+        "enabled": false
+      },
+      "plugins": {
+        "emailOtp": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}

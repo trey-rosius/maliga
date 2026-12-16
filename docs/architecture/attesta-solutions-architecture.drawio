@@ -1,0 +1,175 @@
+<mxfile host="app.diagrams.net" modified="2026-12-11T14:45:00.000Z" agent="Maliga Architecture Generator" version="24.7.17" type="device">
+  <diagram id="maliga-solutions-architecture" name="Maliga Solutions Architecture">
+    <mxGraphModel dx="1620" dy="1060" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1020" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title-banner" value="&lt;b style=&quot;font-size:18px;color:#FFD147;&quot;&gt;MALIGA — GLOBAL NON-CUSTODIAL AI AUDIT, ANONYMOUS DONOR &amp;amp; CHILD-SAFEGUARDING TRUST LAYER&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#F7F5F0;&quot;&gt;Privacy for the child · Anonymity for the donor · Public proof for every $1 · AWS Amplify Gen 3 · PostgreSQL 17 (pgvector + RLS) · Amazon S3 · Amazon Bedrock Runtime&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#28190F;strokeColor=#FFD147;strokeWidth=2;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="1560" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COLUMN 1: GLOBAL ACTORS & NON-CUSTODIAL RAIL ==================== -->
+        <mxCell id="zone-users" value="&lt;b&gt;GLOBAL USERS &amp;amp; DIRECT MONEY RAIL&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#F7F5F0;strokeColor=#C8BEB0;strokeWidth=1.5;fontSize=12;fontColor=#3B2618;" vertex="1" parent="1">
+          <mxGeometry x="20" y="100" width="275" height="880" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-donors" value="&lt;b&gt;Global Donors &amp;amp; CSR Sponsors&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Browse Recommended vetted homes&lt;br&gt;• Upload MoMo/bank slip (AI PII-scrubbed)&lt;br&gt;• Receive blinded &lt;b&gt;ATT-XXXX-XXXX&lt;/b&gt; code&lt;br&gt;• 3-state visibility: Anonymous (Default), Alias, Public&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="38" y="140" width="240" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-orgs" value="&lt;b&gt;Grassroots Homes Worldwide&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Bilingual EN/FR Offline-First PWA (/org)&lt;br&gt;• IndexedDB queue auto-syncs on flaky 2G/3G&lt;br&gt;• Legal vetting upload (MINAS / NGO docs)&lt;br&gt;• Supply + market receipt capture&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F9D3A;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="38" y="305" width="240" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-public" value="&lt;b&gt;Public Auditors &amp;amp; Judges&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Public Verification Ledger (/)&lt;br&gt;• Look up &lt;b&gt;ATT-XXXX-XXXX&lt;/b&gt; anonymously&lt;br&gt;• Live &lt;code&gt;verify_ledger_integrity()&lt;/code&gt;&lt;br&gt;• Embeddable Verified Seal SVG (/api/seal)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F47A20;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="38" y="470" width="240" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-admin" value="&lt;b&gt;Trust Ops Admins (/admin)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#55483D;&quot;&gt;• Vet homes &amp;amp; legal docs (Confirm modal)&lt;br&gt;• Side-by-side Flagged Fraud / Minor review&lt;br&gt;• Rate responsiveness (1–5★ + auto speed)&lt;br&gt;• Maintain regional price benchmarks&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6E359B;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="38" y="630" width="240" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="non-custodial-rail" value="&lt;b&gt;NON-CUSTODIAL DIRECT RAIL ($0 HELD)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#3B2618;&quot;&gt;Mobile Money · Bank Transfer · Direct Wholesale Supplier (Grossiste). Funds move directly Donor → Home/Supplier; Maliga verifies proof only.&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#FFF8D6;strokeColor=#F47A20;strokeWidth=2;align=left;verticalAlign=top;spacing=10;fontSize=11;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="38" y="795" width="240" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COLUMN 2: AWS AMPLIFY GEN 3 APP & 5-GATE ENGINE ==================== -->
+        <mxCell id="zone-amplify-app" value="&lt;b&gt;AWS AMPLIFY GEN 3 HOSTING — NEXT.JS 16 APP ROUTER (amplify.jsonc)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#FFFDF9;strokeColor=#F47A20;strokeWidth=2;fontSize=12;fontColor=#3B2618;" vertex="1" parent="1">
+          <mxGeometry x="330" y="100" width="405" height="880" as="geometry" />
+        </mxCell>
+
+        <mxCell id="nextjs-portals" value="&lt;b&gt;Role-Aware Responsive Portals (EN/FR · Light/Dark)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#444;&quot;&gt;• &lt;b&gt;/&lt;/b&gt; Public Ledger, Attestation Lookup &amp;amp; Fraud Sandbox&lt;br&gt;• &lt;b&gt;/donor&lt;/b&gt; Recommended Homes (Fastest Proof) &amp;amp; My Codes&lt;br&gt;• &lt;b&gt;/organizations/[slug]&lt;/b&gt; Vetted Dossier &amp;amp; Direct Payouts&lt;br&gt;• &lt;b&gt;/org&lt;/b&gt; Offline PWA, Verification Tracker, Profile &amp;amp; Needs&lt;br&gt;• &lt;b&gt;/apply&lt;/b&gt; 4-Step Onboarding · &lt;b&gt;/verify/[hash]&lt;/b&gt; QR Certificate&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="348" y="140" width="370" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="api-routes" value="&lt;b&gt;Server-Only Next.js Route Handlers (Zero Client Secrets)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#444;&quot;&gt;• &lt;code&gt;POST /api/uploads/presign&lt;/code&gt; (5-min scoped raw S3 URLs)&lt;br&gt;• &lt;code&gt;POST /api/proofs/verify&lt;/code&gt; (Deterministic 5-Gate Engine)&lt;br&gt;• &lt;code&gt;POST /api/pledges/receipt&lt;/code&gt; (MoMo/Bank Slip PII Scrubber)&lt;br&gt;• &lt;code&gt;GET /api/attestations/[code]&lt;/code&gt; (Zero-PII Public Lookup)&lt;br&gt;• &lt;code&gt;GET /api/ledger/integrity&lt;/code&gt; &amp;amp; &lt;code&gt;/api/seal&lt;/code&gt; (Chain + SVG)&lt;br&gt;• &lt;code&gt;POST /api/organizations/apply&lt;/code&gt; · &lt;code&gt;/api/admin/ops&lt;/code&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F5F0;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="348" y="310" width="370" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- 5-Gate Verification Engine Sub-Container -->
+        <mxCell id="zone-5gates" value="&lt;b&gt;DETERMINISTIC 5-GATE AUDIT &amp;amp; SAFEGUARDING ENGINE (sharp + Zod + SHA-256)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;fillColor=#28190F;strokeColor=#FFD147;strokeWidth=2;fontSize=11;fontColor=#FFD147;" vertex="1" parent="1">
+          <mxGeometry x="348" y="495" width="370" height="465" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gate-1" value="&lt;b&gt;Gate 1 — Deterministic EXIF/GPS Strip &amp;amp; SHA-256&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#E5E0D8;&quot;&gt;Hash raw bytes (exact collision catch) + strip 100% EXIF/GPS via sharp → WebP&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B2618;strokeColor=#7A5A42;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="364" y="532" width="338" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gate-2" value="&lt;b&gt;Gate 2 — Multimodal Duplicate Fraud Catch&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#E5E0D8;&quot;&gt;Bedrock Titan 1024-dim embeddings → pgvector cosine search (≥0.90 → FLAGGED)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B2618;strokeColor=#7A5A42;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="364" y="614" width="338" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gate-3" value="&lt;b&gt;Gate 3 — OCR, Child Safeguarding &amp;amp; PII Redaction&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#E5E0D8;&quot;&gt;Nova Pro OCR + supply match · Minors → QUARANTINED_MINORS · Adult blur · PII dark bars&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B2618;strokeColor=#F47A20;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="364" y="696" width="338" height="74" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gate-4" value="&lt;b&gt;Gate 4 — Regional Price-Band Anomaly Check&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#E5E0D8;&quot;&gt;Compare extracted unit prices vs regional commodity benchmarks (&amp;gt;+25% → NEEDS_REVIEW)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#3B2618;strokeColor=#7A5A42;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="364" y="784" width="338" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gate-5" value="&lt;b&gt;Gate 5 — Fail-Closed Verdict &amp;amp; Zero-PII Certificate&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#28190F;&quot;&gt;Deterministic SHA-256 certificate_hash (ZERO donor PII) + live Merkle/root integrity check&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFD147;strokeColor=#F47A20;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="364" y="868" width="338" height="74" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COLUMN 3: AMPLIFY GEN 3 MANAGED BACKEND ==================== -->
+        <mxCell id="zone-backend" value="&lt;b&gt;AMPLIFY GEN 3 MANAGED BACKEND (7 SQL MIGRATIONS · 0 LINT WARNINGS)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#F2F7FB;strokeColor=#2E6DA4;strokeWidth=2;fontSize=12;fontColor=#1B3A57;" vertex="1" parent="1">
+          <mxGeometry x="770" y="100" width="380" height="880" as="geometry" />
+        </mxCell>
+
+        <mxCell id="better-auth" value="&lt;b&gt;Managed Better Auth (Email Verification + RBAC)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;code&gt;requireEmailVerification: true&lt;/code&gt;&lt;br&gt;• Roles: &lt;b&gt;ADMIN&lt;/b&gt;, &lt;b&gt;ORG_STAFF&lt;/b&gt;, &lt;b&gt;DONOR&lt;/b&gt;, &lt;b&gt;ANON&lt;/b&gt;&lt;br&gt;• Server-verified JWTs &amp;amp; HTTP-only session cookies&lt;br&gt;• Org verification status injected into SSR actor&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E6DA4;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#1B3A57;" vertex="1" parent="1">
+          <mxGeometry x="788" y="140" width="344" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="postgres-core" value="&lt;b&gt;Managed PostgreSQL 17 + pgvector + Strict RLS&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;b&gt;organizations&lt;/b&gt;: public region only, vetting_status, 1–5★ responsiveness rating &amp;amp; Trust Ops note&lt;br&gt;• &lt;b&gt;need_requests&lt;/b&gt;: 7 categories, itemized supplies, safeguarded area photos&lt;br&gt;• &lt;b&gt;commodity_benchmarks&lt;/b&gt;: multi-region market price bands&lt;br&gt;• &lt;b&gt;public_verified_ledger&lt;/b&gt;: safe view (sanitized keys only)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E6DA4;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#1B3A57;" vertex="1" parent="1">
+          <mxGeometry x="788" y="300" width="344" height="190" as="geometry" />
+        </mxCell>
+
+        <mxCell id="postgres-pseudonymous" value="&lt;b&gt;Pseudonymous Donor Vault (RLS-Protected)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;b&gt;funding_pledges&lt;/b&gt;: zero anon access; donor identity &amp;amp; bank ref strictly private&lt;br&gt;• Blinded &lt;b&gt;attestation_code&lt;/b&gt; (&lt;code&gt;ATT-XXXX-XXXX&lt;/code&gt;)&lt;br&gt;• Off-chain &lt;b&gt;visibility_mode&lt;/b&gt; (&lt;code&gt;ANONYMOUS&lt;/code&gt; | &lt;code&gt;ALIAS&lt;/code&gt; | &lt;code&gt;PUBLIC&lt;/code&gt;) editable anytime without breaking SHA-256&lt;br&gt;• &lt;code&gt;sanitized_payment_receipt_s3_key&lt;/code&gt; (PII-scrubbed slip)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF9F1;strokeColor=#1F9D3A;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#123C24;" vertex="1" parent="1">
+          <mxGeometry x="788" y="510" width="344" height="195" as="geometry" />
+        </mxCell>
+
+        <mxCell id="postgres-private-vector" value="&lt;b&gt;Private Vault &amp;amp; pgvector HNSW Index&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#334E68;&quot;&gt;• &lt;b&gt;organization_private_contacts&lt;/b&gt;: director phone, street address, MINAS legal doc key (Admin &amp;amp; matching Staff only)&lt;br&gt;• &lt;b&gt;organization_payout_rails&lt;/b&gt;: MoMo / Bank / Grossiste supplier (zero anon)&lt;br&gt;• &lt;b&gt;delivery_proofs&lt;/b&gt;: column-level SELECT grants + &lt;code&gt;find_similar_proofs()&lt;/code&gt; 1024-dim cosine RPC&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF2F4;strokeColor=#B91C1C;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#58151C;" vertex="1" parent="1">
+          <mxGeometry x="788" y="725" width="344" height="235" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COLUMN 4: FIRST-PARTY AWS INTEGRATIONS ==================== -->
+        <mxCell id="zone-aws-services" value="&lt;b&gt;PASSWORDLESS AWS INTEGRATIONS (IAM SESSION POLICIES)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#F8F5FC;strokeColor=#6E359B;strokeWidth=2;fontSize=12;fontColor=#4A1D6E;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="100" width="395" height="880" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aws-bedrock" value="&lt;b&gt;Amazon Bedrock Runtime (attesta_ai)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#3B1C54;&quot;&gt;&lt;b&gt;1) us.amazon.nova-pro-v1:0 (Converse API)&lt;/b&gt;&lt;br&gt;• Handwritten &amp;amp; printed receipt OCR + supply match&lt;br&gt;• Face/minor safeguarding &amp;amp; market receipt PII boxes&lt;br&gt;• Donor MoMo/bank screenshot PII redaction + ref extract&lt;br&gt;• Facility area photo minor guard · EN↔FR auto-translate&lt;br&gt;• Legal vetting registration number extraction&lt;br&gt;&lt;br&gt;&lt;b&gt;2) amazon.titan-embed-image-v1 (InvokeModel)&lt;/b&gt;&lt;br&gt;• 1,024-dim multimodal embeddings for duplicate catch&lt;br&gt;&lt;br&gt;&lt;i&gt;Direct Bedrock Runtime (not AgentCore): guarantees hard fail-closed deterministic safety gates.&lt;/i&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6E359B;strokeWidth=2;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#2E1047;" vertex="1" parent="1">
+          <mxGeometry x="1203" y="140" width="360" height="340" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aws-s3" value="&lt;b&gt;Amazon S3 (attesta_storage · SSE-S3 · Block Public)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#14532D;&quot;&gt;Strict Prefix Isolation &amp;amp; Short-Lived Presigned URLs:&lt;br&gt;&lt;br&gt;• &lt;b&gt;private/raw/{submissionId}/&lt;/b&gt;&lt;br&gt;  Raw uploads (5-min PUT only; never public)&lt;br&gt;• &lt;b&gt;private/vetting/{orgId}/&lt;/b&gt;&lt;br&gt;  MINAS / Arrêté / NGO legal docs (Trust Ops only)&lt;br&gt;• &lt;b&gt;public/sanitized/&lt;/b&gt;&lt;br&gt;  EXIF-stripped goods · PII-redacted market receipts&lt;br&gt;  PII-redacted donor transfer slips (&lt;code&gt;transfers/&lt;/code&gt;)&lt;br&gt;  Safeguarded repair/area photos (&lt;code&gt;needs/&lt;/code&gt;)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F9D3A;strokeWidth=2;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#14532D;" vertex="1" parent="1">
+          <mxGeometry x="1203" y="505" width="360" height="270" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cost-trust-box" value="&lt;b&gt;GLOBAL SCALE &amp;amp; UNIT ECONOMICS&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#28190F;&quot;&gt;• &lt;b&gt;~$0.005–$0.01&lt;/b&gt; per audited delivery (Nova Pro + Titan + S3)&lt;br&gt;• &lt;b&gt;$0/month&lt;/b&gt; baseline on Amplify Gen 3 Basic Free Tier&lt;br&gt;• Works worldwide across any currency/region&lt;br&gt;• Zero custody · Zero child faces · Zero donor PII on-chain&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8D6;strokeColor=#3B2618;strokeWidth=1.5;align=left;verticalAlign=top;spacing=10;fontSize=12;fontColor=#28190F;" vertex="1" parent="1">
+          <mxGeometry x="1203" y="795" width="360" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ARROWS / DATA FLOWS ==================== -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#3B2618;strokeWidth=1.8;endArrow=classic;" edge="1" parent="1" source="actor-donors" target="nextjs-portals">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1F9D3A;strokeWidth=1.8;endArrow=classic;" edge="1" parent="1" source="actor-orgs" target="api-routes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#F47A20;strokeWidth=1.8;endArrow=classic;" edge="1" parent="1" source="actor-public" target="api-routes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6E359B;strokeWidth=1.8;endArrow=classic;" edge="1" parent="1" source="actor-admin" target="api-routes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Portals -> API -> 5-Gate Engine -->
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#3B2618;strokeWidth=1.8;endArrow=classic;" edge="1" parent="1" source="nextjs-portals" target="api-routes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#F47A20;strokeWidth=2;endArrow=classic;" edge="1" parent="1" source="api-routes" target="zone-5gates">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API -> Better Auth & Postgres -->
+        <mxCell id="e7" value="Auth / JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#2E6DA4;strokeWidth=1.8;endArrow=classic;fontSize=10;fontColor=#1B3A57;" edge="1" parent="1" source="api-routes" target="better-auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="RLS / Service SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#2E6DA4;strokeWidth=1.8;endArrow=classic;fontSize=10;fontColor=#1B3A57;" edge="1" parent="1" source="api-routes" target="postgres-core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="Blinded Codes &amp;amp; Slips" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1F9D3A;strokeWidth=1.8;endArrow=classic;fontSize=10;fontColor=#123C24;" edge="1" parent="1" source="api-routes" target="postgres-pseudonymous">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 5-Gate -> pgvector & Benchmarks -->
+        <mxCell id="e10" value="pgvector Cosine + Proofs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#B91C1C;strokeWidth=1.8;endArrow=classic;fontSize=10;fontColor=#58151C;" edge="1" parent="1" source="gate-2" target="postgres-private-vector">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API / 5-Gate -> Bedrock & S3 -->
+        <mxCell id="e11" value="Converse (Nova Pro) &amp;amp; Titan Embed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6E359B;strokeWidth=2;endArrow=classic;fontSize=10;fontColor=#4A1D6E;" edge="1" parent="1" source="api-routes" target="aws-bedrock">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="340" />
+              <mxPoint x="750" y="92" />
+              <mxPoint x="1383" y="92" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" value="Presigned Raw PUT / Sanitized WebP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1F9D3A;strokeWidth=2;endArrow=classic;fontSize=10;fontColor=#14532D;" edge="1" parent="1" source="gate-3" target="aws-s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="748" y="733" />
+              <mxPoint x="748" y="990" />
+              <mxPoint x="1168" y="990" />
+              <mxPoint x="1168" y="640" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

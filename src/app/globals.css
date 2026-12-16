@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Fonts */
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Warm Earth & Espresso Brand Palette (inspired by Wildlife Charity template) */
+  --color-forest-950: #28190f;
+  --color-forest-900: #3b2618;
+  --color-forest-800: #5c3d28;
+
+  /* Signature Warm Accents: Sunburst Gold, Tangerine & Natural Leaf Green */
+  --color-sunburst: #ffd147;
+  --color-sunburst-soft: #fff5d6;
+  --color-tangerine: #f47a20;
+  --color-emerald-500: #28b446;
+  --color-emerald-600: #1f9d3a;
+  --color-emerald-50: #edf9ef;
+
+  /* Neutral Warm Paper Surfaces (Light Mode) */
+  --color-canvas: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-surface-sub: #f0ece3;
+  --color-border: #e6dfd3;
+  --color-ink-900: #362216;
+  --color-ink-500: #6f5d50;
+
+  /* Tactile Espresso Receipt & Warm Dark Mode Surfaces */
+  --color-receipt-bg: #2c1d13;
+  --color-receipt-sub: #3b281b;
+  --color-dark-canvas: #19110b;
+  --color-dark-surface: #241911;
+  --color-dark-border: #3a2a1e;
+
+  /* Semantic Audit Status Colors */
+  --color-status-verified: #1f9d3a;
+  --color-status-review: #d97706;
+  --color-status-flagged: #dc2626;
+  --color-status-safeguarding: #4f46e5;
+
+  /* Radii & Shadows */
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+  --shadow-card: 0 1px 2px rgba(59, 38, 24, 0.05);
+  --shadow-fab: 0 8px 20px rgba(244, 122, 32, 0.35);
+}
+
+html {
+  color-scheme: light;
+  background-color: var(--color-canvas);
+  color: var(--color-ink-900);
+}
+
+html.dark {
+  color-scheme: dark;
+  background-color: var(--color-dark-canvas);
+  color: #f7f3eb;
+}
+
+/* Native <dialog> modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(40, 25, 15, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100%;
+}
+
+/* Tabular numerals for currency, scores, timestamps, and SHA-256 hashes */
+.tabular-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle organic topographic contour backdrop for Espresso Hero & Footer */
+.topo-espresso {
+  background-color: #3b2618;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400' fill='none'%3E%3Cpath d='M-40 90 C 90 20, 210 160, 350 95 C 480 35, 560 120, 650 75' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.5'/%3E%3Cpath d='M-40 155 C 120 85, 230 220, 375 150 C 495 95, 550 185, 650 140' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.5'/%3E%3Cpath d='M-40 230 C 110 170, 255 290, 405 225 C 510 180, 570 250, 650 215' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.5'/%3E%3Cpath d='M-40 315 C 130 250, 270 365, 430 300 C 520 265, 580 325, 650 295' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: 600px 400px;
+}
+
+/* Subtle warm topographic contour backdrop for Sunburst Gold CTA banners */
+.topo-sunburst {
+  background-color: #ffd147;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300' viewBox='0 0 600 300' fill='none'%3E%3Cpath d='M-40 60 C 90 10, 210 120, 350 70 C 480 20, 560 95, 650 55' stroke='%233b2618' stroke-opacity='0.08' stroke-width='1.5'/%3E%3Cpath d='M-40 135 C 120 75, 230 190, 375 130 C 495 80, 550 160, 650 120' stroke='%233b2618' stroke-opacity='0.08' stroke-width='1.5'/%3E%3Cpath d='M-40 215 C 110 155, 255 265, 405 205 C 510 165, 570 230, 650 195' stroke='%233b2618' stroke-opacity='0.08' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: 600px 300px;
+}
+
+/* Editorial golden marker brush highlight behind key words */
+.highlight-brush {
+  background: linear-gradient(
+    180deg,
+    transparent 12%,
+    #ffd147 12%,
+    #ffd147 92%,
+    transparent 92%
+  );
+  padding: 0 0.28em;
+  border-radius: 0.22em;
+  color: #362216;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Signature Tactile Receipt Serrated Bottom Edge (for /org hero & /verify/[hash]) */
+.receipt-serrated {
+  position: relative;
+}
+.receipt-serrated::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  background:
+    linear-gradient(135deg, var(--color-receipt-bg) 50%, transparent 50%) 0 0 /
+      12px 8px repeat-x,
+    linear-gradient(225deg, var(--color-receipt-bg) 50%, transparent 50%) 0 0 /
+      12px 8px repeat-x;
+}
