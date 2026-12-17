@@ -353,8 +353,8 @@ export default function PublicLedgerPage() {
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-sunburst backdrop-blur-xs">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {isFr
-                  ? "Intimité pour l'enfant · Anonymat pour le donateur · Preuve publique pour chaque 1 $"
-                  : "Privacy for the child · Anonymity for the donor · Public proof for every $1"}
+                  ? "Confidentialité de l'enfant · Anonymat du donateur"
+                  : "Privacy for the child · Anonymity for the donor"}
               </p>
 
               <h1 className="text-4xl font-extrabold tracking-[-0.03em] leading-[1.08] sm:text-5xl lg:text-6xl">
@@ -371,41 +371,32 @@ export default function PublicLedgerPage() {
                 )}
               </h1>
 
-              <p className="mx-auto max-w-xl text-sm leading-relaxed text-amber-100/80 sm:text-base">
+              <p className="mx-auto max-w-lg text-sm leading-relaxed text-amber-100/80 sm:text-base">
                 {isFr
-                  ? "Pas une cagnotte : Maliga audite les reçus de marché, contrôle les prix locaux et scelle une preuve cryptographique de livraison pour des causes vérifiées."
-                  : "Not a crowdfunding wallet—Maliga audits market receipts, checks local prices, and seals cryptographic proof of delivery for vetted causes."}
+                  ? "Reçus audités par IA, prix locaux contrôlés et livraisons vérifiées."
+                  : "AI-audited receipts, local price checks, and direct verified deliveries."}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link
-                  href="/donor"
-                  className="pressable inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm hover:bg-amber-50"
-                >
-                  <HeartHandshake className="h-4 w-4 text-tangerine" />
-                  {isFr ? "Financer une cause vérifiée" : "Fund a Verified Cause"}
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/apply"
-                  className="pressable inline-flex items-center gap-2 rounded-full bg-sunburst px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm hover:bg-amber-300"
-                >
-                  <Building2 className="h-4 w-4" />
-                  {isFr ? "Inscrire mon organisation" : "Register Organization"}
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </div>
-
-              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => openSandbox("SIMULATE_DOLLAR_PLATE")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-amber-100 backdrop-blur-xs transition hover:bg-white/20 hover:text-white cursor-pointer"
+                  className="pressable inline-flex items-center gap-2 rounded-full bg-sunburst px-6 py-3.5 text-sm font-extrabold text-forest-900 shadow-sm hover:bg-amber-300 cursor-pointer"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-sunburst" />
+                  <Sparkles className="h-4 w-4" />
                   {isFr
                     ? "Essayer la démo gratuite (repas à 1 $)"
                     : "Try Free $1 Meal Demo (No Login)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIntegrityOpen(true)}
+                  className="pressable inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-amber-50 backdrop-blur-xs hover:bg-white/20 hover:text-white cursor-pointer"
+                >
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  {isFr
+                    ? "Vérifier l'intégrité (0 lien brisé)"
+                    : "Verify Ledger Integrity (0 broken links)"}
                 </button>
               </div>
             </div>
@@ -548,38 +539,18 @@ export default function PublicLedgerPage() {
               </div>
             </div>
 
-            {/* Clean Audit & Admin Utility Strip */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setIntegrityOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-900 shadow-xs transition hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200 cursor-pointer"
-              >
-                <ShieldCheck className="h-4 w-4 text-status-verified" />
-                {isFr
-                  ? "Vérifier l'intégrité cryptographique & Sceau"
-                  : "Verify Ledger Integrity & Seal (0 broken links)"}
-              </button>
-              <button
-                type="button"
-                onClick={() => openSandbox("DUPLICATE_RECEIPT")}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-900 shadow-xs transition hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200 cursor-pointer"
-              >
-                <Sparkles className="h-4 w-4 text-tangerine" />
-                {isFr
-                  ? "Tester le blocage de fraude & protection"
-                  : "Test Fraud & Safeguarding Sandbox"}
-              </button>
-              {actor?.role === "ADMIN" && (
+            {/* Admin-only shortcut (demo & integrity controls now live cleanly in the Hero) */}
+            {actor?.role === "ADMIN" && (
+              <div className="flex justify-center pt-1">
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-900 shadow-xs transition hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200"
+                  className="pressable inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-900 shadow-xs hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200"
                 >
                   <ShieldAlert className="h-4 w-4 text-forest-900 dark:text-sunburst" />
                   Trust Ops Console →
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </section>
         )}
 
