@@ -4,7 +4,6 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { z } from "zod";
-import type { Json } from "@/db.types";
 import { getServiceClient } from "@/lib/amplify-server";
 import {
   computeSha256,
@@ -34,9 +33,6 @@ const SimulateSchema = z.object({
     "FACE_BLUR",
   ]),
 });
-
-const DEMO_ORG_ID = "11111111-1111-4111-8111-111111111101"; // Foyer Espoir de Bonabéri
-const DEMO_NEED_ID = "22222222-2222-4222-8222-222222222201";
 
 async function loadRealDemoImageWithSyntheticExif(
   filename: string,
@@ -277,8 +273,8 @@ export async function POST(request: Request) {
 
   const reasoningMap = {
     SIMULATE_DOLLAR_PLATE: {
-      en: "Judge $1 Plate simulation (600 XAF) passed all 5 gates: EXIF/GPS stripped, unique receipt & supply hashes confirmed, zero faces detected, and immutable SHA-256 certificate persisted with is_demo=true (isolated from live pilot totals).",
-      fr: "Simulation Repas 1 $ (600 XAF) validée aux 5 étapes : EXIF/GPS supprimés, empreintes uniques confirmées, aucun visage détecté, et certificat SHA-256 enregistré avec is_demo=true (isolé des totaux pilotes réels).",
+      en: "Simulated $1 plate (600 XAF) passed all 5 gates: EXIF/GPS stripped, unique receipt & supply hashes confirmed, zero faces detected, and SHA-256 certificate computed in-memory (isolated from live ledger totals).",
+      fr: "Simulation Repas 1 $ (600 XAF) validée aux 5 étapes : EXIF/GPS supprimés, empreintes uniques confirmées, aucun visage détecté, et certificat SHA-256 calculé en mémoire (isolé du registre réel).",
     },
     CLEAN_DELIVERY: {
       en: "EXIF/GPS tags stripped cleanly, embeddings confirmed unique (19.3% max similarity), zero faces detected, receipt matches supplies (94%), and all Douala prices are within market range.",
@@ -310,48 +306,8 @@ export async function POST(request: Request) {
     },
   }[scenario];
 
-  // For 1-click "$1 Plate (Judge Demo)", persist an isolated is_demo=true proof so
-  // judges can click straight into the real live /verify/[certificateHash] page and run
-  // the live cryptographic hash integrity verifier against PostgreSQL!
-  let persistedDemoCertificateUrl: string | null = null;
-  if (scenario === "SIMULATE_DOLLAR_PLATE" && certificateHash && verifiedAt) {
-    try {
-      const service = getServiceClient();
-      const { error: insertErr } = await service.from("delivery_proofs").insert({
-        id: deliveryId,
-        need_request_id: DEMO_NEED_ID,
-        organization_id: DEMO_ORG_ID,
-        submitted_by: "judge-sandbox-demo",
-        raw_supply_s3_key: `private/raw/demo-${deliveryId}/supply.jpg`,
-        raw_receipt_s3_key: `private/raw/demo-${deliveryId}/receipt.jpg`,
-        sanitized_supply_s3_key: "public/sanitized/seed-dollar-plate/supply.webp",
-        sanitized_receipt_s3_key: "public/sanitized/seed-dollar-plate/receipt.webp",
-        supply_sha256: supplySha256,
-        receipt_sha256: receiptSha256,
-        audit_status: "VERIFIED",
-        safeguarding_status: safeguarded.safeguardingStatus,
-        exif_stripped: true,
-        duplicate_max_similarity: duplicateMaxSimilarity,
-        extracted_receipt: extractedReceipt as unknown as Json,
-        visual_match_score: 0.94,
-        price_variance_flags: [] as unknown as Json,
-        audit_report: auditReport as unknown as Json,
-        counter_signed_by: "sandbox-manager-countersign",
-        counter_signed_at: nowIso,
-        ai_reasoning_en: reasoningMap.en,
-        ai_reasoning_fr: reasoningMap.fr,
-        certificate_hash: certificateHash,
-        is_demo: true,
-        verified_at: verifiedAt,
-      });
-
-      if (!insertErr) {
-        persistedDemoCertificateUrl = `/verify/${certificateHash}`;
-      }
-    } catch (err) {
-      console.error("[Maliga][Sandbox] Optional demo persist skipped:", err);
-    }
-  }
+  // Pure in-memory simulation: never writes demo rows into the production database.
+  const persistedDemoCertificateUrl: string | null = null;
 
   return NextResponse.json({
     isDemo: true,

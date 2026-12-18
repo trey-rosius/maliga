@@ -93,13 +93,12 @@ export default function PublicLedgerPage() {
   const isFr = lang === "fr";
 
   const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
-  const [includeDemo, setIncludeDemo] = useState(true);
-  const cacheKey = `ledger:${includeDemo ? "demo" : "pilot"}`;
+  const cacheKey = "ledger:live";
   const [data, setData] = useState<LedgerResponse | null>(() =>
-    getCached<LedgerResponse>("ledger:demo")
+    getCached<LedgerResponse>("ledger:live")
   );
   const [loading, setLoading] = useState(
-    () => !getCached<LedgerResponse>("ledger:demo")
+    () => !getCached<LedgerResponse>("ledger:live")
   );
   const [sandboxOpen, setSandboxOpen] = useState(false);
   const [integrityOpen, setIntegrityOpen] = useState(false);
@@ -127,16 +126,14 @@ export default function PublicLedgerPage() {
 
       try {
         // Automatic 1x silent retry if Amplify Basic Postgres is waking from cold start
-        let res = await fetch(
-          `/api/ledger?includeDemo=${includeDemo ? "true" : "false"}`,
-          { cache: "no-store" }
-        );
+        let res = await fetch("/api/ledger?includeDemo=false", {
+          cache: "no-store",
+        });
         if (!res.ok && res.status >= 500 && !cancelled) {
           await new Promise((r) => setTimeout(r, 1400));
-          res = await fetch(
-            `/api/ledger?includeDemo=${includeDemo ? "true" : "false"}`,
-            { cache: "no-store" }
-          );
+          res = await fetch("/api/ledger?includeDemo=false", {
+            cache: "no-store",
+          });
         }
         if (res.ok && !cancelled) {
           const fresh = (await res.json()) as LedgerResponse;
@@ -151,7 +148,7 @@ export default function PublicLedgerPage() {
     return () => {
       cancelled = true;
     };
-  }, [includeDemo, cacheKey]);
+  }, [cacheKey]);
 
   const filteredItems = useMemo(() => {
     const items = data?.items ?? [];
@@ -634,16 +631,6 @@ export default function PublicLedgerPage() {
                   ? "Vérifier l'intégrité & Sceau"
                   : "Verify Integrity & Seal"}
               </button>
-
-              <label className="inline-flex items-center gap-2 text-xs text-ink-500 dark:text-zinc-400 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeDemo}
-                  onChange={(e) => setIncludeDemo(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-forest-900"
-                />
-                {isFr ? "Afficher les démos" : "Show sample demos"}
-              </label>
             </div>
           </div>
 
@@ -679,8 +666,45 @@ export default function PublicLedgerPage() {
               <LedgerCardSkeletonGrid count={3} />
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface p-12 text-center text-sm text-ink-500 dark:border-dark-border dark:bg-dark-surface">
-              {t.ledger.emptyState}
+            <div className="rounded-2xl border border-border bg-surface p-10 text-center dark:border-dark-border dark:bg-dark-surface sm:p-12">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-sunburst-soft text-forest-900 dark:bg-amber-950/60 dark:text-sunburst">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <p className="mt-3 text-base font-bold text-ink-900 dark:text-white">
+                {(data?.items?.length ?? 0) === 0
+                  ? isFr
+                    ? "Aucune livraison vérifiée publiée pour l'instant"
+                    : "No verified deliveries published yet"
+                  : t.ledger.emptyState}
+              </p>
+              <p className="mx-auto mt-1.5 max-w-md text-xs text-ink-500 dark:text-zinc-400">
+                {(data?.items?.length ?? 0) === 0
+                  ? isFr
+                    ? "Maliga est en ligne et accueille ses premiers orphelinats et organisations partenaires. Inscrivez votre foyer ou essayez la démo interactive."
+                    : "Maliga is live and onboarding its first verified orphanages and community organizations. Register your organization or try the live verification demo."
+                  : isFr
+                    ? "Essayez un autre filtre ci-dessus pour voir toutes les livraisons."
+                    : "Try another filter above to view all published deliveries."}
+              </p>
+              {(data?.items?.length ?? 0) === 0 && (
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/apply"
+                    className="pressable inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-forest-950 dark:bg-sunburst dark:text-forest-900"
+                  >
+                    {isFr ? "Inscrire une organisation" : "Register Organization"}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openSandbox("SIMULATE_DOLLAR_PLATE")}
+                    className="pressable inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-4 py-2.5 text-xs font-semibold text-ink-700 transition hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-tangerine" />
+                    {isFr ? "Essayer la démo" : "Try Verification Demo"}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

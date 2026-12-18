@@ -58,12 +58,6 @@ interface AttestationRecord {
   verifiedProofs: AttestationProof[];
 }
 
-const SAMPLE_CODES = [
-  { code: "MLG-DOUA-2026", tagEn: "Anonymous", tagFr: "Anonyme" },
-  { code: "MLG-CLB1-2026", tagEn: "Group Alias", tagFr: "Alias Groupe" },
-  { code: "MLG-YAO1-2026", tagEn: "Public CSR", tagFr: "Public RSE" },
-] as const;
-
 export function AttestationLookup({ compact = false }: { compact?: boolean }) {
   const { lang } = useApp();
   const isFr = lang === "fr";
@@ -155,7 +149,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
             type="text"
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
-            placeholder="MLG-DOUA-2026"
+            placeholder="MLG-XXXX-XXXX"
             aria-label={
               isFr ? "Code d'attestation" : "Blinded Attestation Code"
             }
@@ -175,26 +169,6 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           {isFr ? "Vérifier le code" : "Verify Code"}
         </button>
       </form>
-
-      {/* 1-Click Judge Sample Chips across all 3 Visibility Modes */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="text-ink-500 dark:text-zinc-400">
-          {isFr ? "Tester :" : "Try sample:"}
-        </span>
-        {SAMPLE_CODES.map((s) => (
-          <button
-            key={s.code}
-            type="button"
-            onClick={() => void lookup(s.code)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-700 transition hover:border-forest-900/40 hover:text-forest-900 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-300 dark:hover:text-sunburst cursor-pointer"
-          >
-            <code className="tabular-mono font-bold">{s.code}</code>
-            <span className="text-ink-500 dark:text-zinc-400">
-              ({isFr ? s.tagFr : s.tagEn})
-            </span>
-          </button>
-        ))}
-      </div>
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">

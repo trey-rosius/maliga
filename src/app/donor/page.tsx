@@ -711,10 +711,34 @@ function DonorPortalContent() {
               <DonorOrgSkeletonGrid count={3} />
             </div>
           ) : filteredOrgs.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface p-10 text-center text-sm text-ink-500 dark:border-dark-border dark:bg-dark-surface">
-              {isFr
-                ? "Aucun foyer ne correspond à votre recherche."
-                : "No vetted homes match your search."}
+            <div className="rounded-2xl border border-border bg-surface p-10 text-center dark:border-dark-border dark:bg-dark-surface">
+              <p className="text-sm font-bold text-ink-900 dark:text-white">
+                {organizations.length === 0
+                  ? isFr
+                    ? "Aucune organisation vérifiée n'est encore publiée"
+                    : "No vetted organizations are listed yet"
+                  : isFr
+                    ? "Aucun foyer ne correspond à votre recherche."
+                    : "No vetted homes match your search."}
+              </p>
+              {organizations.length === 0 && (
+                <>
+                  <p className="mx-auto mt-1.5 max-w-md text-xs text-ink-500 dark:text-zinc-400">
+                    {isFr
+                      ? "Nous accueillons nos premiers orphelinats et causes partenaires vérifiés. Vous dirigez un foyer ? Inscrivez-vous gratuitement."
+                      : "We are onboarding our first verified orphanages and charitable causes. Run a children's home or NGO? Apply for free verification."}
+                  </p>
+                  <div className="mt-4 flex justify-center">
+                    <Link
+                      href="/apply"
+                      className="pressable inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-forest-950 dark:bg-sunburst dark:text-forest-900"
+                    >
+                      {isFr ? "Inscrire une organisation" : "Register Organization"}
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
