@@ -12,10 +12,14 @@ import {
   stripExifAndNormalize,
 } from "@/lib/image-sanitization";
 import {
-  buildSanitizedS3Key,
+  buildContentAddressedSanitizedKey,
   downloadS3Buffer,
   uploadSanitizedBuffer,
 } from "@/lib/s3";
+import {
+  safeAppendLedgerEvent,
+  type AppendLedgerEventInput,
+} from "@/lib/ledger/chain";
 import type {
   AuditStatus,
   ExtractedReceipt,
@@ -31,6 +35,13 @@ import {
   type VisualMatchConfidence,
 } from "@/lib/receipt-audit";
 import { maybePromoteToTrustedVoucher } from "@/lib/web-of-trust";
+import {
+  maybeUpgradeLadderTier,
+  normalizePolicyPack,
+  POLICY_PACKS,
+  type PolicyPack,
+} from "@/lib/policy-packs";
+import { dispatchVerificationWebhook } from "@/lib/webhooks";
 import { getServiceClient } from "@/lib/amplify-server";
 
 export interface CommodityBenchmarkRow {
@@ -211,6 +222,7 @@ export interface PipelineDependencies {
     receiptWebp: Buffer;
     expectedItems: unknown;
     region: string;
+    policyPack?: PolicyPack;
   }) => Promise<VisionAuditParseResult>;
   findExactHashCollision: (params: {
     supplySha256: string;
@@ -235,6 +247,16 @@ export interface PipelineDependencies {
     proofId: string;
     submittedBy: string;
   }) => Promise<void>;
+  dispatchWebhook?: (params: {
+    organizationId: string;
+    apiKeyId?: string | null;
+    proofId: string;
+    auditStatus: AuditStatus;
+    payload: Record<string, unknown>;
+  }) => Promise<{ attempted: number; delivered: number }>;
+  appendLedgerEvent?: (
+    input: AppendLedgerEventInput
+  ) => Promise<{ seq: number; entryHash: string } | null>;
 }
 
 export interface PersistedProofPayload {
@@ -242,6 +264,9 @@ export interface PersistedProofPayload {
   need_request_id: string;
   organization_id: string;
   submitted_by: string;
+  policy_pack: PolicyPack;
+  external_metadata?: Record<string, unknown>;
+  api_key_id?: string | null;
   raw_supply_s3_key: string;
   raw_receipt_s3_key: string;
   sanitized_supply_s3_key: string | null;
@@ -272,6 +297,7 @@ export interface PipelineInput {
   needRequestId: string;
   organizationId: string;
   orgRegionPublic: string;
+  policyPack?: PolicyPack;
   expectedItems: unknown;
   submittedBy: string;
   rawSupplyS3Key: string;
@@ -279,12 +305,15 @@ export interface PipelineInput {
   isDemo: boolean;
   counterSignedBy?: string | null;
   counterSignedAt?: string | null;
+  externalMetadata?: Record<string, unknown>;
+  apiKeyId?: string | null;
 }
 
 export interface PipelinePublicSummary {
   proofId: string;
   needRequestId: string;
   organizationId: string;
+  policyPack: PolicyPack;
   auditStatus: AuditStatus;
   safeguardingStatus: SafeguardingStatus;
   exifStripped: boolean;
@@ -301,6 +330,7 @@ export interface PipelinePublicSummary {
   aiReasoningFr: string;
   verifiedAt: string | null;
   isDemo: boolean;
+  webhookDispatched: { attempted: number; delivered: number };
 }
 
 /**
@@ -310,6 +340,9 @@ export async function runVerificationPipeline(
   input: PipelineInput,
   deps: PipelineDependencies
 ): Promise<PipelinePublicSummary> {
+  const policyPack = normalizePolicyPack(input.policyPack);
+  const packRules = POLICY_PACKS[policyPack];
+
   // ── GATE 1: Tamper-Evident SHA-256 Hashing & Deterministic EXIF Stripping ──
   const [rawSupplyBuffer, rawReceiptBuffer] = await Promise.all([
     deps.downloadRawBuffer(input.rawSupplyS3Key),
@@ -329,6 +362,23 @@ export async function runVerificationPipeline(
       stripExifAndNormalize(rawSupplyBuffer),
       stripExifAndNormalize(rawReceiptBuffer),
     ]);
+
+  // Append tamper-evident PROOF_SUBMITTED event (non-demo, strictly sanitized payload)
+  if (!input.isDemo && deps.appendLedgerEvent) {
+    await deps.appendLedgerEvent({
+      eventType: "PROOF_SUBMITTED",
+      entityType: "DELIVERY_PROOF",
+      entityId: input.deliveryId,
+      payload: {
+        needRequestId: input.needRequestId,
+        organizationId: input.organizationId,
+        policyPack,
+        supplySha256,
+        receiptSha256,
+        exifStripped: true,
+      },
+    });
+  }
 
   // ── GATE 2: Visual Reuse & Fraud Detection (Bedrock Embeddings + pgvector) ──
   const [supplyEmbedding, receiptEmbedding] = await Promise.all([
@@ -372,17 +422,20 @@ export async function runVerificationPipeline(
     }
   }
 
-  // ── GATE 3: Automated Child Safeguarding & Vision Receipt Audit ──
+  // ── GATE 3: Policy-Aware Safeguarding & Vision Receipt Audit ──
   const visionResult = await deps.analyzeVision({
     supplyWebp: strippedSupply.buffer,
     receiptWebp: strippedReceipt.buffer,
     expectedItems: input.expectedItems,
     region: input.orgRegionPublic,
+    policyPack,
   });
 
   let safeguardingStatus: SafeguardingStatus = "QUARANTINED_MINORS";
   let sanitizedSupplyS3Key: string | null = null;
   let sanitizedReceiptS3Key: string | null = null;
+  let sanitizedSupplySha256: string | null = null;
+  let sanitizedReceiptSha256: string | null = null;
   let extractedReceipt: ExtractedReceipt | null = null;
   let visualMatchScore: number | null = null;
   let visualMatchConfidence: VisualMatchConfidence | null = null;
@@ -417,16 +470,19 @@ export async function runVerificationPipeline(
     const enforced = await enforceSafeguardingPolicy({
       supplyWebp: strippedSupply.buffer,
       receiptWebp: strippedReceipt.buffer,
-      facesDetected: audit.faces_detected,
-      minorsSuspected: audit.minors_suspected,
-      faceBoxes: audit.face_boxes,
+      facesDetected: packRules.blurAllFaces ? audit.faces_detected : false,
+      minorsSuspected: packRules.enforceStrictMinorQuarantine
+        ? audit.minors_suspected
+        : false,
+      faceBoxes: packRules.blurAllFaces ? audit.face_boxes : [],
       piiBoxesOnReceipt: audit.pii_boxes_on_receipt,
     });
 
     safeguardingStatus = enforced.safeguardingStatus;
 
-    // Upload sanitized receipt (always PII-redacted)
-    const receiptKey = buildSanitizedS3Key(input.deliveryId, "receipt");
+    // Upload content-addressed sanitized receipt (always PII-redacted)
+    sanitizedReceiptSha256 = computeSha256(enforced.sanitizedReceiptBuffer);
+    const receiptKey = buildContentAddressedSanitizedKey(sanitizedReceiptSha256);
     await deps.uploadSanitizedBuffer(
       receiptKey,
       enforced.sanitizedReceiptBuffer,
@@ -434,9 +490,10 @@ export async function runVerificationPipeline(
     );
     sanitizedReceiptS3Key = receiptKey;
 
-    // Upload sanitized supply photo ONLY if NOT quarantined for minors
+    // Upload content-addressed sanitized supply photo ONLY if NOT quarantined for minors
     if (enforced.sanitizedSupplyBuffer) {
-      const supplyKey = buildSanitizedS3Key(input.deliveryId, "supply");
+      sanitizedSupplySha256 = computeSha256(enforced.sanitizedSupplyBuffer);
+      const supplyKey = buildContentAddressedSanitizedKey(sanitizedSupplySha256);
       await deps.uploadSanitizedBuffer(
         supplyKey,
         enforced.sanitizedSupplyBuffer,
@@ -445,15 +502,18 @@ export async function runVerificationPipeline(
       sanitizedSupplyS3Key = supplyKey;
     } else {
       sanitizedSupplyS3Key = null;
+      sanitizedSupplySha256 = null;
     }
 
-    // ── GATE 4: Local Market Price Sanity Check (legacy pack benchmarks + standardized price bands) ──
-    const benchmarks = await deps.getBenchmarks();
-    priceVarianceFlags = evaluatePriceBenchmarks(
-      audit.receipt_data.line_items,
-      benchmarks,
-      input.orgRegionPublic
-    );
+    // ── GATE 4: Local Market Price Sanity Check (enabled for food/commodity policy packs) ──
+    if (packRules.enforceCommodityPriceBands) {
+      const benchmarks = await deps.getBenchmarks();
+      priceVarianceFlags = evaluatePriceBenchmarks(
+        audit.receipt_data.line_items,
+        benchmarks,
+        input.orgRegionPublic
+      );
+    }
   }
 
   // ── 4-Layer Triangulated Confidence Audit Report (Math, Dedup, Cross-Modal, Counter-Sign, Unit Bands) ──
@@ -467,7 +527,7 @@ export async function runVerificationPipeline(
     visualMatchConfidence,
     visualMatchJustification,
     supplyItemsVisible,
-    priceBands,
+    priceBands: packRules.enforceCommodityPriceBands ? priceBands : [],
     orgRegionPublic: input.orgRegionPublic,
     counterSignedBy,
     counterSignedAt,
@@ -543,6 +603,9 @@ export async function runVerificationPipeline(
     need_request_id: input.needRequestId,
     organization_id: input.organizationId,
     submitted_by: input.submittedBy,
+    policy_pack: policyPack,
+    external_metadata: input.externalMetadata ?? {},
+    api_key_id: input.apiKeyId ?? null,
     raw_supply_s3_key: input.rawSupplyS3Key,
     raw_receipt_s3_key: input.rawReceiptS3Key,
     sanitized_supply_s3_key: sanitizedSupplyS3Key,
@@ -575,6 +638,42 @@ export async function runVerificationPipeline(
       input.needRequestId,
       auditStatus === "VERIFIED" ? "VERIFIED" : "SUBMITTED"
     );
+
+    if (deps.appendLedgerEvent) {
+      const verdictEventType =
+        auditStatus === "VERIFIED"
+          ? "PROOF_VERIFIED"
+          : auditStatus === "FLAGGED"
+            ? "PROOF_FLAGGED"
+            : "PROOF_NEEDS_REVIEW";
+
+      await deps.appendLedgerEvent({
+        eventType: verdictEventType,
+        entityType: "DELIVERY_PROOF",
+        entityId: input.deliveryId,
+        certificateHash,
+        payload: {
+          needRequestId: input.needRequestId,
+          organizationId: input.organizationId,
+          policyPack,
+          auditStatus,
+          safeguardingStatus,
+          supplySha256,
+          receiptSha256,
+          sanitizedSupplySha256,
+          sanitizedReceiptSha256,
+          sanitizedSupplyS3Key,
+          sanitizedReceiptS3Key,
+          visualMatchScore,
+          duplicateMaxSimilarity,
+          grandTotalXaf: extractedReceipt?.grand_total_xaf ?? null,
+          priceVarianceCount: priceVarianceFlags.length,
+          certificateHash,
+          verifiedAt,
+        },
+      });
+    }
+
     if (
       auditStatus === "VERIFIED" &&
       priceVarianceFlags.length === 0 &&
@@ -588,10 +687,41 @@ export async function runVerificationPipeline(
     }
   }
 
+  let webhookDispatched = { attempted: 0, delivered: 0 };
+  if (!input.isDemo && deps.dispatchWebhook) {
+    webhookDispatched = await deps
+      .dispatchWebhook({
+        organizationId: input.organizationId,
+        apiKeyId: input.apiKeyId ?? null,
+        proofId: input.deliveryId,
+        auditStatus,
+        payload: {
+          verificationId: input.deliveryId,
+          fundingItemId: input.needRequestId,
+          workspaceId: input.organizationId,
+          policyPack,
+          auditStatus,
+          safeguardingStatus,
+          certificateHash,
+          certificatePath: certificateHash ? `/verify/${certificateHash}` : null,
+          visualMatchScore,
+          duplicateMaxSimilarity,
+          priceVarianceCount: priceVarianceFlags.length,
+          verifiedAt,
+          metadata: input.externalMetadata ?? {},
+        },
+      })
+      .catch((err) => {
+        console.error("[Maliga][Gate5] Webhook dispatch failed:", err);
+        return { attempted: 0, delivered: 0 };
+      });
+  }
+
   return {
     proofId: input.deliveryId,
     needRequestId: input.needRequestId,
     organizationId: input.organizationId,
+    policyPack,
     auditStatus,
     safeguardingStatus,
     exifStripped: true,
@@ -608,6 +738,7 @@ export async function runVerificationPipeline(
     aiReasoningFr,
     verifiedAt,
     isDemo: input.isDemo,
+    webhookDispatched,
   };
 }
 
@@ -679,6 +810,7 @@ export function createProductionPipelineDeps(): PipelineDependencies {
       const { error } = await service.from("delivery_proofs").upsert(
         {
           ...record,
+          external_metadata: (record.external_metadata ?? {}) as unknown as Json,
           extracted_receipt: record.extracted_receipt as unknown as Json,
           price_variance_flags: record.price_variance_flags as unknown as Json,
           audit_report: record.audit_report as unknown as Json,
@@ -701,13 +833,21 @@ export function createProductionPipelineDeps(): PipelineDependencies {
     },
 
     async onCleanDeliveryVerified({ organizationId, proofId, submittedBy }) {
-      await maybePromoteToTrustedVoucher({
-        organizationId,
-        triggerProofId: proofId,
-        actorUserId: submittedBy,
-      }).catch((err) => {
-        console.error("[Maliga][WebOfTrust] Auto-promotion check error:", err);
-      });
+      await Promise.all([
+        maybePromoteToTrustedVoucher({
+          organizationId,
+          triggerProofId: proofId,
+          actorUserId: submittedBy,
+        }).catch((err) => {
+          console.error("[Maliga][WebOfTrust] Auto-promotion check error:", err);
+        }),
+        maybeUpgradeLadderTier({ organizationId }).catch((err) => {
+          console.error("[Maliga][TrustLadder] Auto-upgrade check error:", err);
+        }),
+      ]);
     },
+
+    dispatchWebhook: dispatchVerificationWebhook,
+    appendLedgerEvent: safeAppendLedgerEvent,
   };
 }

@@ -84,6 +84,7 @@ export type Database = {
         Row: {
           ai_reasoning_en: string | null
           ai_reasoning_fr: string | null
+          api_key_id: string | null
           audit_report: Json | null
           audit_status: string
           certificate_hash: string | null
@@ -92,11 +93,13 @@ export type Database = {
           created_at: string
           duplicate_max_similarity: number | null
           exif_stripped: boolean
+          external_metadata: Json
           extracted_receipt: Json | null
           id: string
           is_demo: boolean
           need_request_id: string
           organization_id: string
+          policy_pack: string
           price_variance_flags: Json
           raw_receipt_s3_key: string
           raw_supply_s3_key: string
@@ -116,6 +119,7 @@ export type Database = {
         Insert: {
           ai_reasoning_en?: string | null
           ai_reasoning_fr?: string | null
+          api_key_id?: string | null
           audit_report?: Json | null
           audit_status?: string
           certificate_hash?: string | null
@@ -124,11 +128,13 @@ export type Database = {
           created_at?: string
           duplicate_max_similarity?: number | null
           exif_stripped?: boolean
+          external_metadata?: Json
           extracted_receipt?: Json | null
           id?: string
           is_demo?: boolean
           need_request_id: string
           organization_id: string
+          policy_pack?: string
           price_variance_flags?: Json
           raw_receipt_s3_key: string
           raw_supply_s3_key: string
@@ -148,6 +154,7 @@ export type Database = {
         Update: {
           ai_reasoning_en?: string | null
           ai_reasoning_fr?: string | null
+          api_key_id?: string | null
           audit_report?: Json | null
           audit_status?: string
           certificate_hash?: string | null
@@ -156,11 +163,13 @@ export type Database = {
           created_at?: string
           duplicate_max_similarity?: number | null
           exif_stripped?: boolean
+          external_metadata?: Json
           extracted_receipt?: Json | null
           id?: string
           is_demo?: boolean
           need_request_id?: string
           organization_id?: string
+          policy_pack?: string
           price_variance_flags?: Json
           raw_receipt_s3_key?: string
           raw_supply_s3_key?: string
@@ -178,6 +187,13 @@ export type Database = {
           visual_match_score?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "delivery_proofs_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_api_keys"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "delivery_proofs_need_request_id_fkey"
             columns: ["need_request_id"]
@@ -223,8 +239,10 @@ export type Database = {
           need_request_id: string
           payment_rail: string
           payment_receipt_pii_redacted: boolean
+          proof_due_at: string
           public_alias: string | null
           sanitized_payment_receipt_s3_key: string | null
+          supplier_name_optional: string | null
           visibility_mode: string
         }
         Insert: {
@@ -241,8 +259,10 @@ export type Database = {
           need_request_id: string
           payment_rail: string
           payment_receipt_pii_redacted?: boolean
+          proof_due_at?: string
           public_alias?: string | null
           sanitized_payment_receipt_s3_key?: string | null
+          supplier_name_optional?: string | null
           visibility_mode?: string
         }
         Update: {
@@ -259,8 +279,10 @@ export type Database = {
           need_request_id?: string
           payment_rail?: string
           payment_receipt_pii_redacted?: boolean
+          proof_due_at?: string
           public_alias?: string | null
           sanitized_payment_receipt_s3_key?: string | null
+          supplier_name_optional?: string | null
           visibility_mode?: string
         }
         Relationships: [
@@ -280,10 +302,98 @@ export type Database = {
           },
         ]
       }
+      ledger_anchors: {
+        Row: {
+          anchor_provider: string
+          anchored_at: string
+          external_entry_uuid: string | null
+          external_log_index: number | null
+          external_verify_url: string | null
+          from_seq: number
+          head_hash: string
+          id: string
+          inclusion_proof: Json | null
+          to_seq: number
+        }
+        Insert: {
+          anchor_provider?: string
+          anchored_at?: string
+          external_entry_uuid?: string | null
+          external_log_index?: number | null
+          external_verify_url?: string | null
+          from_seq: number
+          head_hash: string
+          id?: string
+          inclusion_proof?: Json | null
+          to_seq: number
+        }
+        Update: {
+          anchor_provider?: string
+          anchored_at?: string
+          external_entry_uuid?: string | null
+          external_log_index?: number | null
+          external_verify_url?: string | null
+          from_seq?: number
+          head_hash?: string
+          id?: string
+          inclusion_proof?: Json | null
+          to_seq?: number
+        }
+        Relationships: []
+      }
+      ledger_events: {
+        Row: {
+          canonical_payload: string
+          certificate_hash: string | null
+          entity_id: string
+          entity_type: string
+          entry_hash: string
+          event_timestamp: string
+          event_type: string
+          id: string
+          payload: Json
+          prev_hash: string
+          seq: number
+          signature_b64: string
+          signing_key_id: string
+        }
+        Insert: {
+          canonical_payload: string
+          certificate_hash?: string | null
+          entity_id: string
+          entity_type: string
+          entry_hash: string
+          event_timestamp?: string
+          event_type: string
+          id?: string
+          payload: Json
+          prev_hash: string
+          seq?: never
+          signature_b64: string
+          signing_key_id: string
+        }
+        Update: {
+          canonical_payload?: string
+          certificate_hash?: string | null
+          entity_id?: string
+          entity_type?: string
+          entry_hash?: string
+          event_timestamp?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          prev_hash?: string
+          seq?: never
+          signature_b64?: string
+          signing_key_id?: string
+        }
+        Relationships: []
+      }
       need_requests: {
         Row: {
           category: string
           created_at: string
+          estimated_impact_label: string | null
           estimated_meals: number | null
           evidence_photo_s3_key: string | null
           expected_items: Json
@@ -299,6 +409,7 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          estimated_impact_label?: string | null
           estimated_meals?: number | null
           evidence_photo_s3_key?: string | null
           expected_items?: Json
@@ -314,6 +425,7 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          estimated_impact_label?: string | null
           estimated_meals?: number | null
           evidence_photo_s3_key?: string | null
           expected_items?: Json
@@ -461,9 +573,14 @@ export type Database = {
         Row: {
           beneficiary_count: number | null
           created_at: string
+          geo_precision: string
           id: string
+          ladder_tier: string
+          lat_public: number | null
+          lng_public: number | null
           name: string
           org_type: string
+          policy_pack: string
           region_public: string
           responsiveness_note: string | null
           responsiveness_rated_at: string | null
@@ -476,9 +593,14 @@ export type Database = {
         Insert: {
           beneficiary_count?: number | null
           created_at?: string
+          geo_precision?: string
           id?: string
+          ladder_tier?: string
+          lat_public?: number | null
+          lng_public?: number | null
           name: string
           org_type: string
+          policy_pack?: string
           region_public: string
           responsiveness_note?: string | null
           responsiveness_rated_at?: string | null
@@ -491,9 +613,14 @@ export type Database = {
         Update: {
           beneficiary_count?: number | null
           created_at?: string
+          geo_precision?: string
           id?: string
+          ladder_tier?: string
+          lat_public?: number | null
+          lng_public?: number | null
           name?: string
           org_type?: string
+          policy_pack?: string
           region_public?: string
           responsiveness_note?: string | null
           responsiveness_rated_at?: string | null
@@ -514,6 +641,54 @@ export type Database = {
           {
             foreignKeyName: "organizations_vouched_by_org_id_fkey"
             columns: ["vouched_by_org_id"]
+            isOneToOne: false
+            referencedRelation: "public_verified_ledger"
+            referencedColumns: ["organization_id"]
+          },
+        ]
+      }
+      peer_vouches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          verified_by_admin: boolean
+          vouch_note: string
+          voucher_name: string
+          voucher_role: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          verified_by_admin?: boolean
+          vouch_note: string
+          voucher_name: string
+          voucher_role: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          verified_by_admin?: boolean
+          vouch_note?: string
+          voucher_name?: string
+          voucher_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peer_vouches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peer_vouches_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "public_verified_ledger"
             referencedColumns: ["organization_id"]
@@ -644,6 +819,138 @@ export type Database = {
           },
         ]
       }
+      webhook_deliveries: {
+        Row: {
+          api_key_id: string | null
+          created_at: string
+          delivered: boolean
+          event_type: string
+          id: string
+          organization_id: string
+          proof_id: string | null
+          response_snippet: string | null
+          status_code: number | null
+          target_url: string
+        }
+        Insert: {
+          api_key_id?: string | null
+          created_at?: string
+          delivered?: boolean
+          event_type: string
+          id?: string
+          organization_id: string
+          proof_id?: string | null
+          response_snippet?: string | null
+          status_code?: number | null
+          target_url: string
+        }
+        Update: {
+          api_key_id?: string | null
+          created_at?: string
+          delivered?: boolean
+          event_type?: string
+          id?: string
+          organization_id?: string
+          proof_id?: string | null
+          response_snippet?: string | null
+          status_code?: number | null
+          target_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_verified_ledger"
+            referencedColumns: ["organization_id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_proof_id_fkey"
+            columns: ["proof_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_proofs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_proof_id_fkey"
+            columns: ["proof_id"]
+            isOneToOne: false
+            referencedRelation: "public_verified_ledger"
+            referencedColumns: ["proof_id"]
+          },
+        ]
+      }
+      workspace_api_keys: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          key_hash: string
+          key_prefix: string
+          label: string
+          last_used_at: string | null
+          organization_id: string
+          webhook_secret: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          key_hash: string
+          key_prefix: string
+          label?: string
+          last_used_at?: string | null
+          organization_id: string
+          webhook_secret?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          key_hash?: string
+          key_prefix?: string
+          label?: string
+          last_used_at?: string | null
+          organization_id?: string
+          webhook_secret?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_api_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_api_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_verified_ledger"
+            referencedColumns: ["organization_id"]
+          },
+        ]
+      }
     }
     Views: {
       public_verified_ledger: {
@@ -666,7 +973,11 @@ export type Database = {
           estimated_meals: number | null
           exif_stripped: boolean | null
           extracted_receipt: Json | null
+          geo_precision: string | null
           is_demo: boolean | null
+          ladder_tier: string | null
+          lat_public: number | null
+          lng_public: number | null
           need_request_id: string | null
           need_title_en: string | null
           need_title_fr: string | null
@@ -675,8 +986,10 @@ export type Database = {
           organization_name: string | null
           organization_slug: string | null
           organization_trust_tier: string | null
+          policy_pack: string | null
           price_variance_flags: Json | null
           proof_id: string | null
+          proof_policy_pack: string | null
           receipt_sha256: string | null
           region_public: string | null
           safeguarding_status: string | null
@@ -723,6 +1036,37 @@ export type Database = {
           organization_id: string
           proof_id: string
           similarity: number
+        }[]
+      }
+      get_ledger_head_locked: {
+        Args: never
+        Returns: {
+          head_hash: string
+          head_seq: number
+        }[]
+      }
+      insert_ledger_event_locked: {
+        Args: {
+          p_canonical_payload: string
+          p_certificate_hash: string
+          p_entity_id: string
+          p_entity_type: string
+          p_entry_hash: string
+          p_event_timestamp: string
+          p_event_type: string
+          p_expected_prev_hash: string
+          p_payload: Json
+          p_signature_b64: string
+          p_signing_key_id: string
+        }
+        Returns: {
+          entry_hash: string
+          event_timestamp: string
+          id: string
+          prev_hash: string
+          seq: number
+          signature_b64: string
+          signing_key_id: string
         }[]
       }
     }

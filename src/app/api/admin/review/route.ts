@@ -12,6 +12,7 @@ import {
   type ExtractedReceipt,
 } from "@/lib/schemas";
 import { computeCertificateHash } from "@/lib/verification-pipeline";
+import { safeAppendLedgerEvent } from "@/lib/ledger/chain";
 import {
   applyReputationStakingOnConfirmedFraud,
   maybePromoteToTrustedVoucher,
@@ -208,6 +209,24 @@ export async function POST(request: Request) {
         triggerProofId: existing.id,
         actorUserId: actor.userId,
       });
+
+      await safeAppendLedgerEvent({
+        eventType: "ADMIN_OVERRIDE",
+        entityType: "DELIVERY_PROOF",
+        entityId: existing.id,
+        certificateHash,
+        payload: {
+          decision: "APPROVE",
+          newAuditStatus: "VERIFIED",
+          organizationId: existing.organization_id,
+          needRequestId: existing.need_request_id,
+          safeguardingStatus: existing.safeguarding_status,
+          sanitizedSupplyS3Key: safeSupplyKey,
+          certificateHash,
+          rationale: reviewedNotes,
+          verifiedAt: nowIso,
+        },
+      });
     }
 
     return NextResponse.json({
@@ -251,6 +270,22 @@ export async function POST(request: Request) {
         })
       : { downgraded: false };
 
+    if (!existing.is_demo) {
+      await safeAppendLedgerEvent({
+        eventType: "ADMIN_OVERRIDE",
+        entityType: "DELIVERY_PROOF",
+        entityId: existing.id,
+        payload: {
+          decision: "REJECT",
+          newAuditStatus: "FLAGGED",
+          organizationId: existing.organization_id,
+          needRequestId: existing.need_request_id,
+          rationale: reviewedNotes,
+          reputationStakingDowngraded: reputationStaking.downgraded,
+        },
+      });
+    }
+
     return NextResponse.json({
       proofId: existing.id,
       auditStatus: "FLAGGED",
@@ -284,6 +319,19 @@ export async function POST(request: Request) {
       .from("need_requests")
       .update({ status: "FUNDED" })
       .eq("id", existing.need_request_id);
+
+    await safeAppendLedgerEvent({
+      eventType: "ADMIN_OVERRIDE",
+      entityType: "DELIVERY_PROOF",
+      entityId: existing.id,
+      payload: {
+        decision: "REQUEST_REUPLOAD",
+        newAuditStatus: "NEEDS_REVIEW",
+        organizationId: existing.organization_id,
+        needRequestId: existing.need_request_id,
+        rationale: reviewedNotes,
+      },
+    });
   }
 
   return NextResponse.json({

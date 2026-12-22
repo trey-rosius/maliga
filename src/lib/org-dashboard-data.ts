@@ -11,6 +11,9 @@ export interface OrgDashboardPayload {
     name: string;
     region_public: string;
     org_type: string;
+    policy_pack?: string | null;
+    geo_precision?: string | null;
+    ladder_tier?: string | null;
     beneficiary_count: number | null;
     vetting_status: "PENDING" | "VERIFIED" | "SUSPENDED";
     created_at: string;
@@ -117,7 +120,7 @@ export async function loadOrgDashboardForActor(
         ? service
             .from("organizations")
             .select(
-              "id, slug, name, region_public, org_type, beneficiary_count, vetting_status, created_at"
+              "id, slug, name, region_public, org_type, policy_pack, geo_precision, ladder_tier, beneficiary_count, vetting_status, created_at"
             )
             .eq("id", actor.organizationId)
             .maybeSingle()

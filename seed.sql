@@ -1,5 +1,6 @@
 -- ============================================================================
--- Attesta Local / Preview Seed Data (Idempotent — safe to re-run)
+-- Maliga Local / Preview Seed Data (Idempotent — safe to re-run)
+-- NEVER run on production unless explicitly approved.
 -- Run locally:   aws amplifygen3 local backend seed
 -- Run in cloud:  aws amplifygen3 backend seed --env preview
 -- ============================================================================
@@ -36,9 +37,12 @@ on conflict (region, commodity_key) do update set
   max_price_xaf   = excluded.max_price_xaf,
   updated_at      = now();
 
--- 2. Pilot Grassroots Organizations (Public directory — NO street addresses or phone numbers)
+-- 2. Pilot Workspaces: 3 Inaugural Orphanages + 1 Community Event + 1 Pending School
+--    Children's homes strictly enforce geo_precision = 'CITY_CLUSTER' (never exact address).
+--    Public events use geo_precision = 'EXACT_VENUE'.
 insert into public.organizations (
-  id, slug, name, org_type, region_public, vetting_status, beneficiary_count,
+  id, slug, name, org_type, policy_pack, geo_precision, lat_public, lng_public,
+  region_public, vetting_status, trust_tier, ladder_tier, beneficiary_count,
   responsiveness_rating, responsiveness_note, responsiveness_rated_at
 ) values
   (
@@ -46,8 +50,14 @@ insert into public.organizations (
     'foyer-espoir-bonaberi',
     'Foyer Espoir de Bonabéri',
     'CHILDRENS_HOME',
+    'CHILD_SAFEGUARDING_FOOD',
+    'CITY_CLUSTER',
+    4.0714,
+    9.6818,
     'Douala, Littoral',
     'VERIFIED',
+    'TRUSTED_VOUCHER',
+    'TIER_3_ESTABLISHED',
     42,
     4.9,
     'Consistently uploads clear rice/oil photos & market receipts within 24 hours of funding.',
@@ -58,8 +68,14 @@ insert into public.organizations (
     'maison-des-anges-yaounde',
     'Maison des Anges de Yaoundé',
     'CHILDRENS_HOME',
+    'CHILD_SAFEGUARDING_FOOD',
+    'CITY_CLUSTER',
+    3.8667,
+    11.5167,
     'Yaoundé, Centre',
     'VERIFIED',
+    'VERIFIED',
+    'TIER_2_VERIFIED',
     58,
     4.8,
     'Prompt WhatsApp coordination and crisp Mokolo market receipts.',
@@ -70,29 +86,70 @@ insert into public.organizations (
     'cantine-solidaire-new-bell',
     'Cantine Solidaire de New Bell',
     'COMMUNITY_KITCHEN',
+    'CHILD_SAFEGUARDING_FOOD',
+    'CITY_CLUSTER',
+    4.0410,
+    9.7130,
     'Douala, Littoral',
     'VERIFIED',
+    'VERIFIED',
+    'TIER_2_VERIFIED',
     95,
     4.6,
     'Reliable weekly staple reporting and wholesale supplier invoices.',
     now() - interval '3 days'
   ),
   (
+    '11111111-1111-4111-8111-111111111105',
+    'douala-tech-summit-2026',
+    'Douala Tech & Builders Summit',
+    'EVENT_ORGANIZER',
+    'EVENT_SPONSORSHIP',
+    'EXACT_VENUE',
+    4.0483,
+    9.7043,
+    'Akwa, Douala',
+    'VERIFIED',
+    'VERIFIED',
+    'TIER_2_VERIFIED',
+    220,
+    4.9,
+    'Full sponsor breakdown audited against venue catering & AV invoices within 18 hours.',
+    now() - interval '1 day'
+  ),
+  (
     '11111111-1111-4111-8111-111111111104',
     'centre-lumiere-bafoussam',
     'Centre Lumière de Bafoussam',
     'SCHOOL_PROGRAM',
+    'COMMUNITY_MILESTONE',
+    'NEIGHBORHOOD',
+    5.4778,
+    10.4176,
     'Bafoussam, Ouest',
     'PENDING',
+    'PILOT',
+    'TIER_1_STARTER',
     64,
     null,
     null,
     null
   )
 on conflict (id) do update set
+  policy_pack = excluded.policy_pack,
+  geo_precision = excluded.geo_precision,
+  lat_public = excluded.lat_public,
+  lng_public = excluded.lng_public,
+  ladder_tier = excluded.ladder_tier,
   responsiveness_rating = coalesce(public.organizations.responsiveness_rating, excluded.responsiveness_rating),
   responsiveness_note = coalesce(public.organizations.responsiveness_note, excluded.responsiveness_note),
   responsiveness_rated_at = coalesce(public.organizations.responsiveness_rated_at, excluded.responsiveness_rated_at);
+
+-- Peer-vetting Web of Trust link (Foyer Espoir vouches for Cantine Solidaire)
+update public.organizations
+set vouched_by_org_id = '11111111-1111-4111-8111-111111111101'
+where id = '11111111-1111-4111-8111-111111111103'
+  and vouched_by_org_id is null;
 
 -- 3. Private Director Contacts (Admin & matching ORG_STAFF ONLY — never exposed to anon)
 insert into public.organization_private_contacts (
@@ -120,6 +177,13 @@ insert into public.organization_private_contacts (
     'Carrefour Anatole, Bloc B, New Bell, Douala (Private)'
   ),
   (
+    '11111111-1111-4111-8111-111111111105',
+    'Nadine Eyenga',
+    '+237 6 80 00 05 05',
+    'ops@douala-tech-summit.example',
+    'ActivSpaces Hub, Boulevard de la Liberté, Akwa, Douala'
+  ),
+  (
     '11111111-1111-4111-8111-111111111104',
     'Samuel Fotso',
     '+237 6 70 00 04 04',
@@ -128,10 +192,11 @@ insert into public.organization_private_contacts (
   )
 on conflict (organization_id) do nothing;
 
--- 3b. Direct Non-Custodial Payout Rails (Authenticated Donors for VERIFIED orgs, Staff & Admin ONLY)
+-- 3b. Direct Non-Custodial Payout Rails
 insert into public.organization_payout_rails (
   organization_id, momo_provider, momo_number, momo_account_name,
-  bank_name, bank_account_holder, bank_account_number, bank_swift_code, payment_instructions
+  bank_name, bank_account_holder, bank_account_number, bank_swift_code, payment_instructions,
+  preferred_payout_route, preferred_supplier_name, preferred_supplier_phone
 ) values
   (
     '11111111-1111-4111-8111-111111111101',
@@ -142,7 +207,10 @@ insert into public.organization_payout_rails (
     'Association Foyer Espoir Bonabéri',
     '10005-00001-04582910001-42',
     'CCEICMCX',
-    'Mention "Attesta Pantry" in Mobile Money or bank transfer reference.'
+    'Pay wholesale supplier Éts Mbarga & Fils directly or mention Maliga Pantry in reference.',
+    'WHOLESALE_SUPPLIER',
+    'Établissements Mbarga & Fils — Marché Mboppi',
+    '+237 6 77 90 11 22'
   ),
   (
     '11111111-1111-4111-8111-111111111102',
@@ -153,7 +221,10 @@ insert into public.organization_payout_rails (
     'Fondation Maison des Anges',
     '10033-05201-11029384712-18',
     'UNAFCMCX',
-    'Orange Money preferred for amounts under 250,000 XAF; bank RIB for CSR grants.'
+    'Direct payment to Alimentation Centrale Mokolo or Orange Money under 250,000 XAF.',
+    'WHOLESALE_SUPPLIER',
+    'Alimentation Centrale Mokolo',
+    '+237 6 99 88 22 10'
   ),
   (
     '11111111-1111-4111-8111-111111111103',
@@ -164,14 +235,72 @@ insert into public.organization_payout_rails (
     'Cantine Solidaire New Bell',
     '10003-00100-02004819201-67',
     'SGCMCMCX',
-    'MTN MoMo or Orange Money accepted; direct wholesale payment at Marché Mboppi also welcome.'
+    'Direct wholesale payment at Marché Mboppi preferred.',
+    'WHOLESALE_SUPPLIER',
+    'Grossiste Central New Bell',
+    '+237 6 55 44 19 00'
+  ),
+  (
+    '11111111-1111-4111-8111-111111111105',
+    'MTN_MOMO',
+    '+237 6 80 12 34 56',
+    'DOUALA TECH SUMMIT ASSOC',
+    'Afriland First Bank',
+    'Douala Tech & Builders Association',
+    '10005-00002-09911223344-11',
+    'CCEICMCX',
+    'Corporate sponsors can pay catering/AV vendor directly or settle via invoice reference.',
+    'WHOLESALE_SUPPLIER',
+    'Saveurs d''Akwa Catering & SoundPro',
+    '+237 6 90 11 45 78'
   )
-on conflict (organization_id) do nothing;
+on conflict (organization_id) do update set
+  preferred_payout_route = excluded.preferred_payout_route,
+  preferred_supplier_name = excluded.preferred_supplier_name,
+  preferred_supplier_phone = excluded.preferred_supplier_phone;
 
--- 4. Sample Need Requests across Pilot Organizations
+-- 3c. Peer & Supplier Vouches (Publicly inspectable local endorsements)
+insert into public.peer_vouches (
+  id, organization_id, voucher_name, voucher_role, vouch_note, verified_by_admin
+) values
+  (
+    '55555555-5555-4555-8555-555555555501',
+    '11111111-1111-4111-8111-111111111101',
+    'Établissements Mbarga & Fils (Marché Mboppi)',
+    'LOCAL_SUPPLIER',
+    'Confirmed 14 consecutive monthly wholesale rice and cooking oil pickups with stamped receipts matching direct donor transfers.',
+    true
+  ),
+  (
+    '55555555-5555-4555-8555-555555555502',
+    '11111111-1111-4111-8111-111111111101',
+    'Comité de Développement de Bonabéri',
+    'COMMUNITY_LEAD',
+    'Registered local children''s home operating continuously in Bonabéri since 2019 with transparent pantry records.',
+    true
+  ),
+  (
+    '55555555-5555-4555-8555-555555555503',
+    '11111111-1111-4111-8111-111111111102',
+    'Alimentation Centrale Mokolo',
+    'LOCAL_SUPPLIER',
+    'Verified regular wholesale buyer of infant milk tins and pantry staples with zero invoice discrepancies.',
+    true
+  ),
+  (
+    '55555555-5555-4555-8555-555555555504',
+    '11111111-1111-4111-8111-111111111105',
+    'Silicon Mountain Builders Network',
+    'PARTNER_ORG',
+    'Co-organizer for annual Douala builder summits; all sponsor catering and venue budgets reconciled publicly.',
+    true
+  )
+on conflict (id) do nothing;
+
+-- 4. Sample Need Requests / Funding Items across Orphanages & Community Event
 insert into public.need_requests (
   id, organization_id, title_en, title_fr, category, expected_items,
-  target_amount_xaf, target_amount_usd, estimated_meals, status
+  target_amount_xaf, target_amount_usd, estimated_meals, estimated_impact_label, status
 ) values
   (
     '22222222-2222-4222-8222-222222222201',
@@ -183,6 +312,7 @@ insert into public.need_requests (
     148000,
     246.67,
     1200,
+    'meals',
     'VERIFIED'
   ),
   (
@@ -195,6 +325,7 @@ insert into public.need_requests (
     118000,
     196.67,
     960,
+    'meals',
     'VERIFIED'
   ),
   (
@@ -207,7 +338,8 @@ insert into public.need_requests (
     175000,
     291.67,
     1450,
-    'FUNDED'
+    'meals',
+    'UNVERIFIED_OVERDUE'
   ),
   (
     '22222222-2222-4222-8222-222222222204',
@@ -219,6 +351,7 @@ insert into public.need_requests (
     164000,
     273.33,
     1350,
+    'meals',
     'OPEN'
   ),
   (
@@ -231,15 +364,44 @@ insert into public.need_requests (
     112000,
     186.67,
     0,
+    'students',
+    'OPEN'
+  ),
+  (
+    '22222222-2222-4222-8222-222222222206',
+    '11111111-1111-4111-8111-111111111105',
+    'Sponsor Catering & Venue AV Setup (220 Attendees)',
+    'Restauration sponsors et sonorisation salle (220 participants)',
+    'OTHER',
+    '[{"item":"event_catering_lunch_220","qty":1},{"item":"venue_av_sound_package","qty":1}]'::jsonb,
+    450000,
+    750.00,
+    220,
+    'attendees',
+    'VERIFIED'
+  ),
+  (
+    '22222222-2222-4222-8222-222222222207',
+    '11111111-1111-4111-8111-111111111105',
+    'Community Hackathon Wi-Fi Uplinks & Builder Swag',
+    'Connexion Wi-Fi Hackathon & kits participants',
+    'OTHER',
+    '[{"item":"fiber_uplink_day_pass","qty":2},{"item":"builder_swag_kits","qty":100}]'::jsonb,
+    185000,
+    308.33,
+    100,
+    'builders',
     'OPEN'
   )
-on conflict (id) do nothing;
+on conflict (id) do update set
+  estimated_impact_label = excluded.estimated_impact_label,
+  status = excluded.status;
 
--- 5. Sample Non-Custodial Funding Pledges (External rails only — Attesta holds $0)
+-- 5. Sample Non-Custodial Funding Pledges (including 1 overdue proof_due_at clock for accountability demo)
 insert into public.funding_pledges (
   id, need_request_id, donor_user_id, donor_org_name, donor_type,
-  amount_xaf, amount_usd, payment_rail, external_ref_id, is_public_donor,
-  attestation_code, visibility_mode, public_alias
+  amount_xaf, amount_usd, payment_rail, supplier_name_optional, external_ref_id,
+  proof_due_at, is_public_donor, attestation_code, visibility_mode, public_alias
 ) values
   (
     '33333333-3333-4333-8333-333333333301',
@@ -249,10 +411,12 @@ insert into public.funding_pledges (
     'INDIVIDUAL',
     148000,
     246.67,
-    'MOBILE_MONEY',
+    'DIRECT_SUPPLIER',
+    'Établissements Mbarga & Fils — Marché Mboppi',
     'OM-CM-2026-884192',
+    now() + interval '7 days',
     false,
-    'ATT-DOUA-2026',
+    'MLG-DOUA-2026',
     'ANONYMOUS',
     null
   ),
@@ -265,9 +429,11 @@ insert into public.funding_pledges (
     118000,
     196.67,
     'BANK_TRANSFER',
+    null,
     'AFRILAND-VIR-2026-44109',
+    now() + interval '10 days',
     true,
-    'ATT-YAO1-2026',
+    'MLG-YAO1-2026',
     'PUBLIC',
     null
   ),
@@ -280,21 +446,42 @@ insert into public.funding_pledges (
     175000,
     291.67,
     'DIRECT_SUPPLIER',
+    'Grossiste Central New Bell',
     'SUPP-MCH-2026-99021',
+    now() - interval '3 days',
     false,
-    'ATT-CLB1-2026',
+    'MLG-CLB1-2026',
     'ALIAS',
     'Douala Running Crew'
+  ),
+  (
+    '33333333-3333-4333-8333-333333333304',
+    '22222222-2222-4222-8222-222222222206',
+    null,
+    'CloudBuilders Africa Sponsor Pool',
+    'SPONSOR',
+    450000,
+    750.00,
+    'DIRECT_SUPPLIER',
+    'Saveurs d''Akwa Catering & SoundPro',
+    'INV-AKWA-2026-7712',
+    now() + interval '7 days',
+    true,
+    'MLG-EVT1-2026',
+    'PUBLIC',
+    null
   )
 on conflict (id) do update set
+  supplier_name_optional = excluded.supplier_name_optional,
+  proof_due_at = excluded.proof_due_at,
   attestation_code = excluded.attestation_code,
   visibility_mode = excluded.visibility_mode,
   public_alias = excluded.public_alias,
   is_public_donor = excluded.is_public_donor;
 
--- 6. Sample Verified Demo Delivery Proofs (flagged is_demo = true to separate from live pilot runs)
+-- 6. Sample Verified Delivery Proofs (Orphanages + Community Event + 1 Flagged Duplicate Audit Example)
 insert into public.delivery_proofs (
-  id, need_request_id, organization_id, submitted_by,
+  id, need_request_id, organization_id, submitted_by, policy_pack,
   raw_supply_s3_key, raw_receipt_s3_key,
   sanitized_supply_s3_key, sanitized_receipt_s3_key,
   supply_sha256, receipt_sha256,
@@ -308,6 +495,7 @@ insert into public.delivery_proofs (
     '22222222-2222-4222-8222-222222222201',
     '11111111-1111-4111-8111-111111111101',
     'seed-pilot-staff',
+    'CHILD_SAFEGUARDING_FOOD',
     'private/raw/seed-4444444401/supply.jpg',
     'private/raw/seed-4444444401/receipt.jpg',
     'public/sanitized/seed-4444444401/supply.webp',
@@ -344,6 +532,7 @@ insert into public.delivery_proofs (
     '22222222-2222-4222-8222-222222222202',
     '11111111-1111-4111-8111-111111111102',
     'seed-pilot-staff',
+    'CHILD_SAFEGUARDING_FOOD',
     'private/raw/seed-4444444402/supply.jpg',
     'private/raw/seed-4444444402/receipt.jpg',
     'public/sanitized/seed-4444444402/supply.webp',
@@ -374,10 +563,81 @@ insert into public.delivery_proofs (
     '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf02',
     true,
     now() - interval '1 day'
+  ),
+  (
+    '44444444-4444-4444-8444-444444444403',
+    '22222222-2222-4222-8222-222222222206',
+    '11111111-1111-4111-8111-111111111105',
+    'seed-event-api',
+    'EVENT_SPONSORSHIP',
+    'private/raw/seed-4444444403/supply.jpg',
+    'private/raw/seed-4444444403/receipt.jpg',
+    'public/sanitized/seed-4444444401/supply.webp',
+    'public/sanitized/seed-4444444401/receipt.webp',
+    'e7f5b9c4028b9456e1c7b890ab1c2d3456789abcdef0123456789abcdef00005',
+    'f8a6c0d5139ca567f2d8c901bc2d3e456789abcdef0123456789abcdef000006',
+    'VERIFIED',
+    'CLEAN',
+    true,
+    0.1420,
+    '{
+      "vendor_name": "Saveurs d''Akwa Catering & SoundPro",
+      "receipt_date": "2026-12-18",
+      "currency": "XAF",
+      "is_handwritten": false,
+      "legibility_score": 0.97,
+      "grand_total_xaf": 450000,
+      "line_items": [
+        {"raw_text": "Buffet dejeuner 220 participants", "matched_commodity_key": null, "quantity": 220, "unit_price_xaf": 1500, "total_xaf": 330000},
+        {"raw_text": "Sonorisation + projecteur salle Akwa", "matched_commodity_key": null, "quantity": 1, "unit_price_xaf": 120000, "total_xaf": 120000}
+      ]
+    }'::jsonb,
+    0.95,
+    '[]'::jsonb,
+    'Event Sponsorship policy pack verified catering trays and venue AV setup against Saveurs d''Akwa invoice (450,000 XAF exact match). Zero duplicate receipts across prior events; vendor bank/phone redacted.',
+    'Le pack Parrainage d''Événement a vérifié le buffet et la sonorisation face à la facture Saveurs d''Akwa (450 000 XAF exact). Aucun doublon détecté ; coordonnées vendeur masquées.',
+    '7c9e6679742540de944be07fc1f90ae77c9e6679742540de944be07fc1f90a03',
+    true,
+    now() - interval '12 hours'
+  ),
+  (
+    '44444444-4444-4444-8444-444444444404',
+    '22222222-2222-4222-8222-222222222203',
+    '11111111-1111-4111-8111-111111111103',
+    'seed-pilot-staff',
+    'CHILD_SAFEGUARDING_FOOD',
+    'private/raw/seed-4444444404/supply.jpg',
+    'private/raw/seed-4444444404/receipt.jpg',
+    null,
+    null,
+    '111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0007',
+    'b4e2d8f1c95e6123b8f4e56d7e8f9a0123456789abcdef0123456789abcd0002',
+    'FLAGGED',
+    'CLEAN',
+    true,
+    0.9810,
+    '{
+      "vendor_name": "Établissements Mbarga & Fils — Marché Mboppi",
+      "receipt_date": "2026-11-28",
+      "currency": "XAF",
+      "is_handwritten": true,
+      "legibility_score": 0.91,
+      "grand_total_xaf": 146500,
+      "line_items": []
+    }'::jsonb,
+    0.41,
+    '[]'::jsonb,
+    'Blocked automatically: submitted market receipt matched an already-verified SHA-256 & pgvector record (98.1% similarity). Routed to Trust Ops for audit.',
+    'Bloqué automatiquement : le reçu soumis correspond à une empreinte SHA-256 & pgvector déjà vérifiée (98,1 % de similarité). Transmis à Trust Ops.',
+    null,
+    true,
+    null
   )
 on conflict (id) do update set
+  policy_pack = excluded.policy_pack,
   sanitized_supply_s3_key = excluded.sanitized_supply_s3_key,
   sanitized_receipt_s3_key = excluded.sanitized_receipt_s3_key,
   supply_sha256 = excluded.supply_sha256,
   receipt_sha256 = excluded.receipt_sha256,
+  audit_status = excluded.audit_status,
   certificate_hash = excluded.certificate_hash;

@@ -19,6 +19,7 @@ import {
   ArrowRight,
   UserCircle2,
   ReceiptText,
+  Code2,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { TopNavProgress } from "@/components/loading-ui";
@@ -124,6 +125,13 @@ function AppHeaderInner() {
           icon: FileCheck2,
           show: true,
         },
+        {
+          href: "/developers",
+          label: "API",
+          shortLabel: "API",
+          icon: Code2,
+          show: true,
+        },
       ]
     : [
         {
@@ -163,6 +171,13 @@ function AppHeaderInner() {
           shortLabel: isFr ? "Inscrire" : "Register",
           icon: Building2,
           show: !actor && !authLoading,
+        },
+        {
+          href: "/developers",
+          label: "API",
+          shortLabel: "API",
+          icon: Code2,
+          show: true,
         },
         {
           href: "/admin",

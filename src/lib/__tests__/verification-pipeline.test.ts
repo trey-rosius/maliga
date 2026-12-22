@@ -79,7 +79,7 @@ function makeValidVisionAudit(
     ],
     receipt_data: {
       vendor_name: "Marché Mboppi Wholesale",
-      receipt_date: "2026-12-08",
+      receipt_date: new Date().toISOString().slice(0, 10),
       currency: "XAF",
       line_items: [
         {
@@ -257,13 +257,13 @@ describe("Gate 3 — Safeguarding Face Blur, Minor Quarantine & Receipt PII Reda
 
     expect(summary.safeguardingStatus).toBe("QUARANTINED_MINORS");
     expect(summary.sanitizedSupplyS3Key).toBeNull();
-    expect(summary.sanitizedReceiptS3Key).toMatch(/^public\/sanitized\/.*receipt\.webp$/);
+    expect(summary.sanitizedReceiptS3Key).toMatch(/^public\/sanitized\/[a-f0-9]{64}\.webp$/);
     expect(summary.auditStatus).toBe("NEEDS_REVIEW");
     expect(summary.certificateHash).toBeNull();
 
     const uploadedKeys = Object.keys(getUploaded());
-    expect(uploadedKeys.some((k) => k.includes("supply"))).toBe(false);
-    expect(uploadedKeys.some((k) => k.includes("receipt"))).toBe(true);
+    expect(uploadedKeys).toHaveLength(1);
+    expect(uploadedKeys[0]).toBe(summary.sanitizedReceiptS3Key);
     expect(getPersisted()?.sanitized_supply_s3_key).toBeNull();
   });
 });
@@ -433,8 +433,8 @@ describe("Gate 3/4/5 — Zod Fallback, Price Variance & Clean Verification", () 
     expect(summary.safeguardingStatus).toBe("CLEAN");
     expect(summary.exifStripped).toBe(true);
     expect(summary.certificateHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(summary.sanitizedSupplyS3Key).toMatch(/^public\/sanitized\/.*supply\.webp$/);
-    expect(summary.sanitizedReceiptS3Key).toMatch(/^public\/sanitized\/.*receipt\.webp$/);
+    expect(summary.sanitizedSupplyS3Key).toMatch(/^public\/sanitized\/[a-f0-9]{64}\.webp$/);
+    expect(summary.sanitizedReceiptS3Key).toMatch(/^public\/sanitized\/[a-f0-9]{64}\.webp$/);
     expect(Object.keys(getUploaded())).toHaveLength(2);
     expect(getUpdatedNeedStatus()).toBe("VERIFIED");
   });

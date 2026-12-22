@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAnonClient } from "@/lib/amplify-server";
+import { getAnonClient, getServiceClient } from "@/lib/amplify-server";
+import { normalizeLadderTier, normalizePolicyPack } from "@/lib/policy-packs";
 import { createSanitizedReadUrl } from "@/lib/s3";
 import type { ExtractedReceipt } from "@/lib/schemas";
 import { computeCertificateHash } from "@/lib/verification-pipeline";
@@ -43,9 +44,17 @@ export async function GET(
       ? null
       : row.sanitized_supply_s3_key;
 
-  const [sanitizedSupplyUrl, sanitizedReceiptUrl] = await Promise.all([
+  const [sanitizedSupplyUrl, sanitizedReceiptUrl, vouchesRes] = await Promise.all([
     createSanitizedReadUrl(supplyKey, 900),
     createSanitizedReadUrl(row.sanitized_receipt_s3_key, 900),
+    row.organization_id
+      ? getServiceClient()
+          .from("peer_vouches")
+          .select("id, voucher_name, voucher_role, vouch_note, created_at")
+          .eq("organization_id", row.organization_id)
+          .eq("verified_by_admin", true)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
   ]);
 
   // Live cryptographic hash-chain integrity check: recompute SHA-256 from stored immutable fields
@@ -83,16 +92,21 @@ export async function GET(
       verifiedAt: row.verified_at,
       createdAt: row.created_at,
       isDemo: row.is_demo,
+      policyPack: normalizePolicyPack(row.proof_policy_pack ?? row.policy_pack),
       organization: {
         id: row.organization_id,
         slug: row.organization_slug,
         name: row.organization_name,
         orgType: row.org_type,
+        policyPack: normalizePolicyPack(row.policy_pack),
+        geoPrecision: row.geo_precision ?? "CITY_CLUSTER",
+        ladderTier: normalizeLadderTier(row.ladder_tier),
         regionPublic: row.region_public,
         beneficiaryCount: row.beneficiary_count,
         trustTier: row.organization_trust_tier ?? "VERIFIED",
         vouchedByOrgId: row.vouched_by_org_id ?? null,
         vouchedByOrgName: row.vouched_by_org_name ?? null,
+        peerVouches: vouchesRes.data ?? [],
       },
       need: {
         id: row.need_request_id,

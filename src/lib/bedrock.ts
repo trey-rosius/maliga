@@ -8,6 +8,11 @@ import {
   BedrockVisionAuditSchema,
   type BedrockVisionAudit,
 } from "@/lib/schemas";
+import {
+  normalizePolicyPack,
+  POLICY_PACKS,
+  type PolicyPack,
+} from "@/lib/policy-packs";
 import { convertToEmbeddingJpeg } from "@/lib/image-sanitization";
 
 let _bedrockClient: BedrockRuntimeClient | undefined;
@@ -223,14 +228,16 @@ export async function analyzeDeliveryWithBedrock(params: {
   receiptWebp: Buffer;
   expectedItems: unknown;
   region: string;
+  policyPack?: PolicyPack;
 }): Promise<VisionAuditParseResult> {
   const modelId = getVisionModelId();
+  const pack = POLICY_PACKS[normalizePolicyPack(params.policyPack)];
 
   try {
     const response = await getBedrockClient().send(
       new ConverseCommand({
         modelId,
-        system: [{ text: AUDIT_SYSTEM_PROMPT }],
+        system: [{ text: `${AUDIT_SYSTEM_PROMPT}\n\n${pack.visionPromptGuidance}` }],
         inferenceConfig: {
           temperature: 0.1,
           maxTokens: 1600,
@@ -240,7 +247,7 @@ export async function analyzeDeliveryWithBedrock(params: {
             role: "user",
             content: [
               {
-                text: `Region: ${params.region}\nExpected Need Items: ${JSON.stringify(params.expectedItems)}\nAnalyze Image 1 (Supply Photo) and Image 2 (Market Receipt) and return strict JSON.`,
+                text: `Policy Pack: ${pack.id}\nRegion: ${params.region}\nExpected Items / Scope: ${JSON.stringify(params.expectedItems)}\nAnalyze Image 1 (Evidence Photo) and Image 2 (Receipt/Invoice) and return strict JSON.`,
               },
               {
                 image: {

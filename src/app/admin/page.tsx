@@ -18,6 +18,8 @@ import {
   Zap,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
+import { AdminPeerVouchesPanel } from "@/components/admin-peer-vouches";
+import { AdminRekorAnchorPanel } from "@/components/admin-rekor-anchor";
 import { TrustTierBadge, VouchedByBadge } from "@/components/trust-badges";
 import { LoadingBanner } from "@/components/loading-ui";
 import { useApp } from "@/components/providers";
@@ -536,6 +538,8 @@ export default function AdminTrustOpsPage() {
             })}
           </div>
         </section>
+
+        <AdminRekorAnchorPanel getHeaders={authHeaders} />
 
         {statusMessage && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -1427,6 +1431,8 @@ export default function AdminTrustOpsPage() {
                 </button>
               </form>
             </div>
+
+            <AdminPeerVouchesPanel orgs={orgs} getHeaders={authHeaders} />
           </section>
         ) : tab === "donors" ? (
           <section className="space-y-6">

@@ -27,9 +27,15 @@ import {
   Star,
   Zap,
   Loader2,
+  Clock,
+  Handshake,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
-import { TrustTierBadge, VouchedByBadge } from "@/components/trust-badges";
+import {
+  PolicyPackBadge,
+  TrustTierBadge,
+  VouchedByBadge,
+} from "@/components/trust-badges";
 import { DonorOrgSkeletonGrid, LoadingBanner } from "@/components/loading-ui";
 import {
   PaymentReceiptUploader,
@@ -76,12 +82,21 @@ interface VettedOrgDirectoryItem {
   slug: string;
   name: string;
   org_type: string;
+  policy_pack?: string;
+  geo_precision?: string;
+  ladder_tier?: string;
   region_public: string;
   beneficiary_count: number | null;
   vetting_status: string;
   trust_tier?: "PILOT" | "VERIFIED" | "TRUSTED_VOUCHER";
   vouched_by_org_id?: string | null;
   vouched_by_org_name?: string | null;
+  peerVouches?: Array<{
+    id: string;
+    voucher_name: string;
+    voucher_role: string;
+    vouch_note: string;
+  }>;
   responsiveness_rating?: number | null;
   responsiveness_note?: string | null;
   created_at?: string;
@@ -96,6 +111,7 @@ interface VettedOrgDirectoryItem {
     openCount: number;
     fundedCount: number;
     verifiedCount: number;
+    overdueCount?: number;
     totalOpenXaf: number;
     totalOpenUsd: number;
     totalOpenMeals: number;
@@ -139,7 +155,13 @@ interface PledgeRow {
   } | null;
 }
 
-type OrgFilter = "ALL" | "DOUALA" | "YAOUNDE" | "CHILDRENS_HOME" | "COMMUNITY_KITCHEN";
+type OrgFilter =
+  | "ALL"
+  | "CHILD_SAFEGUARDING_FOOD"
+  | "EVENT_SPONSORSHIP"
+  | "COMMUNITY_MILESTONE"
+  | "DOUALA"
+  | "YAOUNDE";
 type DonorTab = "homes" | "donations";
 type DonationStatusFilter = "ALL" | "VERIFIED" | "AWAITING";
 
@@ -202,12 +224,14 @@ function DonorPortalContent() {
   // Pledge form state
   const [donorOrgName, setDonorOrgName] = useState("");
   const [donorType, setDonorType] = useState<
-    "DIASPORA_GROUP" | "CSR" | "FOUNDATION" | "INDIVIDUAL"
+    "DIASPORA_GROUP" | "CSR" | "FOUNDATION" | "SPONSOR" | "INDIVIDUAL"
   >("DIASPORA_GROUP");
   const [amountXaf, setAmountXaf] = useState("150000");
   const [paymentRail, setPaymentRail] = useState<
     "BANK_TRANSFER" | "MOBILE_MONEY" | "DIRECT_SUPPLIER" | "CASH_HANDOFF"
-  >("MOBILE_MONEY");
+  >("DIRECT_SUPPLIER");
+  const [supplierNameOptional, setSupplierNameOptional] = useState("");
+  const [proofDueDays, setProofDueDays] = useState<7 | 14>(14);
   const [externalRefId, setExternalRefId] = useState("");
   const [transferReceipt, setTransferReceipt] =
     useState<UploadedTransferReceipt | null>(null);
@@ -379,8 +403,10 @@ function DonorPortalContent() {
         return false;
       }
       if (
-        (filter === "CHILDRENS_HOME" || filter === "COMMUNITY_KITCHEN") &&
-        org.org_type !== filter
+        (filter === "CHILD_SAFEGUARDING_FOOD" ||
+          filter === "EVENT_SPONSORSHIP" ||
+          filter === "COMMUNITY_MILESTONE") &&
+        (org.policy_pack ?? "CHILD_SAFEGUARDING_FOOD") !== filter
       ) {
         return false;
       }
@@ -433,6 +459,11 @@ function DonorPortalContent() {
           donorType,
           amountXaf: Number(amountXaf),
           paymentRail,
+          supplierNameOptional:
+            paymentRail === "DIRECT_SUPPLIER"
+              ? supplierNameOptional.trim() || null
+              : null,
+          proofDueDays,
           externalRefId: externalRefId.trim() || undefined,
           sanitizedPaymentReceiptS3Key:
             transferReceipt?.sanitizedS3Key ?? null,
@@ -452,6 +483,7 @@ function DonorPortalContent() {
         setLatestAttestationCode(created.pledge.attestation_code);
       }
       setExternalRefId("");
+      setSupplierNameOptional("");
       setTransferReceipt(null);
       setPublicAlias("");
       setVisibilityMode("ANONYMOUS");
@@ -635,16 +667,20 @@ function DonorPortalContent() {
               {(
                 [
                   { id: "ALL", label: isFr ? "Toutes" : "All" },
+                  {
+                    id: "CHILD_SAFEGUARDING_FOOD",
+                    label: isFr ? "Protection & Vivres" : "Child Safety & Food",
+                  },
+                  {
+                    id: "EVENT_SPONSORSHIP",
+                    label: isFr ? "Événements & Sponsors" : "Events & Sponsors",
+                  },
+                  {
+                    id: "COMMUNITY_MILESTONE",
+                    label: isFr ? "Projets" : "Community Projects",
+                  },
                   { id: "DOUALA", label: "Douala" },
                   { id: "YAOUNDE", label: "Yaoundé" },
-                  {
-                    id: "CHILDRENS_HOME",
-                    label: isFr ? "Orphelinats" : "Children's Homes",
-                  },
-                  {
-                    id: "COMMUNITY_KITCHEN",
-                    label: isFr ? "Cantines" : "Kitchens",
-                  },
                 ] as const
               ).map((tab) => {
                 const active = filter === tab.id;
@@ -807,14 +843,32 @@ function DonorPortalContent() {
                     </h3>
                   </div>
 
-                  {/* 3. Trust Provenance Line (single restrained badge + inline vouched provenance) */}
+                  {/* 3. Trust Provenance Line (single restrained badge + policy pack + peer vouches) */}
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                    <PolicyPackBadge
+                      policyPack={org.policy_pack}
+                      lang={lang}
+                    />
                     <TrustTierBadge tier={org.trust_tier} lang={lang} />
                     {org.responsiveness?.tier === "FAST_RESPONDER" && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
                         <Zap className="h-3 w-3 text-tangerine" />
                         {turnaroundText ??
                           (isFr ? "Preuve rapide" : "Fast responder")}
+                      </span>
+                    )}
+                    {(org.peerVouches?.length ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
+                        <Handshake className="h-3 w-3 text-status-verified" />
+                        {org.peerVouches!.length}{" "}
+                        {isFr ? "témoin(s)" : "vouch(es)"}
+                      </span>
+                    )}
+                    {(org.stats.overdueCount ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-status-flagged dark:bg-rose-950/50 dark:text-rose-300">
+                        <Clock className="h-3 w-3" />
+                        {org.stats.overdueCount}{" "}
+                        {isFr ? "en retard" : "overdue"}
                       </span>
                     )}
                   </div>
@@ -1433,6 +1487,7 @@ function DonorPortalContent() {
                 className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-canvas"
               >
                 <option value="DIASPORA_GROUP">Diaspora Group</option>
+                <option value="SPONSOR">Event / Project Sponsor</option>
                 <option value="CSR">Corporate CSR</option>
                 <option value="FOUNDATION">Foundation</option>
                 <option value="INDIVIDUAL">Individual</option>
@@ -1449,11 +1504,53 @@ function DonorPortalContent() {
                 }
                 className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-canvas"
               >
+                <option value="DIRECT_SUPPLIER">Direct Supplier Payment (Recommended)</option>
                 <option value="MOBILE_MONEY">Mobile Money (MTN/Orange)</option>
                 <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="DIRECT_SUPPLIER">Direct Supplier Payment</option>
                 <option value="CASH_HANDOFF">Receipted Cash Handoff</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {paymentRail === "DIRECT_SUPPLIER" && (
+              <div>
+                <label className="block text-xs font-semibold">
+                  {isFr
+                    ? "Nom du fournisseur payé (Optionnel)"
+                    : "Vetted Supplier Paid (Optional)"}
+                </label>
+                <input
+                  type="text"
+                  value={supplierNameOptional}
+                  onChange={(e) => setSupplierNameOptional(e.target.value)}
+                  placeholder="e.g. Éts Mbarga & Fils — Marché Mboppi"
+                  className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2 text-xs dark:border-dark-border dark:bg-dark-canvas"
+                />
+              </div>
+            )}
+            <div className={paymentRail === "DIRECT_SUPPLIER" ? "" : "sm:col-span-2"}>
+              <label className="block text-xs font-semibold">
+                {isFr
+                  ? "Délai de preuve de livraison (Horloge publique)"
+                  : "Proof-Due Accountability Clock"}
+              </label>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {([7, 14] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setProofDueDays(days)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      proofDueDays === days
+                        ? "border-forest-900 bg-sunburst-soft text-forest-900 dark:border-sunburst dark:bg-amber-950/50 dark:text-sunburst"
+                        : "border-border bg-canvas text-ink-500 dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-300"
+                    }`}
+                  >
+                    {days} {isFr ? "jours" : "days"}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

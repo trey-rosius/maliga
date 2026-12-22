@@ -7,6 +7,11 @@ import { z } from "zod";
 import { getBackendUrl, getServiceClient } from "@/lib/amplify-server";
 import { getBedrockClient, getVisionModelId } from "@/lib/bedrock";
 import { NEED_CATEGORY_VALUES } from "@/lib/need-categories";
+import {
+  normalizeGeoPrecision,
+  normalizePolicyPack,
+  resolveCityCentroid,
+} from "@/lib/policy-packs";
 import { getBucketName, getS3Client, isS3Configured } from "@/lib/s3";
 
 const MAX_VETTING_DOC_BYTES = 4 * 1024 * 1024; // 4 MB
@@ -122,9 +127,18 @@ const ApplyOrgSchema = z.object({
   orgType: z.enum([
     "CHILDRENS_HOME",
     "COMMUNITY_KITCHEN",
+    "COMMUNITY",
+    "EVENT_ORGANIZER",
     "LOCAL_NGO",
     "SCHOOL_PROGRAM",
   ]),
+  policyPack: z
+    .enum([
+      "CHILD_SAFEGUARDING_FOOD",
+      "EVENT_SPONSORSHIP",
+      "COMMUNITY_MILESTONE",
+    ])
+    .optional(),
   regionPublic: z.string().min(2).max(120),
   beneficiaryCount: z.number().int().min(1).max(50000),
   preferredLang: z.enum(["en", "fr"]).default("fr"),
@@ -252,12 +266,28 @@ export async function POST(request: Request) {
   const slug = slugify(data.orgName);
 
   // 2. Insert organization as PENDING (hidden from public ledger & donors until Admin approves)
+  const resolvedPolicyPack = normalizePolicyPack(
+    data.policyPack ??
+      (data.orgType === "EVENT_ORGANIZER"
+        ? "EVENT_SPONSORSHIP"
+        : data.orgType === "COMMUNITY"
+          ? "COMMUNITY_MILESTONE"
+          : "CHILD_SAFEGUARDING_FOOD")
+  );
+  const resolvedGeoPrecision = normalizeGeoPrecision(null, resolvedPolicyPack);
+  const centroid = resolveCityCentroid(data.regionPublic);
+
   const { data: org, error: orgErr } = await service
     .from("organizations")
     .insert({
       name: data.orgName.trim(),
       slug,
       org_type: data.orgType,
+      policy_pack: resolvedPolicyPack,
+      geo_precision: resolvedGeoPrecision,
+      lat_public: centroid.lat,
+      lng_public: centroid.lng,
+      ladder_tier: "TIER_1_STARTER",
       region_public: data.regionPublic.trim(),
       beneficiary_count: data.beneficiaryCount,
       vetting_status: "PENDING",

@@ -42,7 +42,7 @@ const MIME_TO_EXT: Record<string, string> = {
 const PRIVATE_RAW_KEY_RE =
   /^private\/raw\/[a-zA-Z0-9_-]{3,128}\/[a-zA-Z0-9._-]{3,64}$/;
 const PUBLIC_SANITIZED_KEY_RE =
-  /^public\/sanitized\/[a-zA-Z0-9_-]{3,128}\/[a-zA-Z0-9._-]{3,64}$/;
+  /^public\/sanitized\/(?:[a-f0-9]{64}\.webp|[a-zA-Z0-9_-]{3,128}\/[a-zA-Z0-9._-]{3,64})$/;
 
 export function assertPrivateRawKey(key: string): void {
   if (!PRIVATE_RAW_KEY_RE.test(key) || key.includes("..")) {
@@ -72,6 +72,18 @@ export function buildSanitizedS3Key(
   kind: "supply" | "receipt"
 ): string {
   const key = `public/sanitized/${submissionId}/${kind}.webp`;
+  assertPublicSanitizedKey(key);
+  return key;
+}
+
+/**
+ * Content-addressed public sanitized S3 key: `public/sanitized/{sha256}.webp`.
+ * Any out-of-band file swap in S3 immediately fails SHA-256 verification against
+ * the signed hash stored inside `public.ledger_events`.
+ */
+export function buildContentAddressedSanitizedKey(sha256Hex: string): string {
+  const clean = sha256Hex.trim().toLowerCase();
+  const key = `public/sanitized/${clean}.webp`;
   assertPublicSanitizedKey(key);
   return key;
 }

@@ -5,6 +5,7 @@ import {
   getServiceClient,
 } from "@/lib/amplify-server";
 import { createSanitizedReadUrl, isS3Configured } from "@/lib/s3";
+import { normalizePolicyPack } from "@/lib/policy-packs";
 import { VerifyProofRequestSchema } from "@/lib/schemas";
 import {
   createProductionPipelineDeps,
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
   const { data: need, error: needError } = await service
     .from("need_requests")
     .select(
-      "id, organization_id, expected_items, organizations!inner(id, name, region_public, vetting_status)"
+      "id, organization_id, expected_items, organizations!inner(id, name, region_public, policy_pack, vetting_status)"
     )
     .eq("id", needRequestId)
     .maybeSingle();
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
         needRequestId: need.id,
         organizationId: need.organization_id,
         orgRegionPublic: org?.region_public ?? "Douala, Littoral",
+        policyPack: normalizePolicyPack(org?.policy_pack),
         expectedItems: need.expected_items,
         submittedBy: actor.userId,
         rawSupplyS3Key,
@@ -115,7 +117,9 @@ export async function POST(request: Request) {
         proofId: result.proofId,
         needRequestId: result.needRequestId,
         organizationId: result.organizationId,
+        policyPack: result.policyPack,
         auditStatus: result.auditStatus,
+        webhookDispatched: result.webhookDispatched,
         safeguardingStatus: result.safeguardingStatus,
         exifStripped: result.exifStripped,
         hasExactHashCollision: result.hasExactHashCollision,

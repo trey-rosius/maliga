@@ -1,296 +1,92 @@
 ---
 name: attesta-trust-layer
-description: Builds and maintains Attesta, a non-custodial AI audit, proof-of-delivery, and child-safeguarding trust layer for grassroots philanthropy on AWS Amplify (Gen 3), Next.js, PostgreSQL 17 with RLS and pgvector, Better Auth, Amazon S3, and Amazon Bedrock. Use when scaffolding, coding, writing SQL migrations, building verification pipelines, or preparing hackathon deliverables for this repository.
+description: Builds and maintains Maliga (formerly Attesta), a non-custodial, pluggable AI trust, proof-of-delivery, safeguarding, and public trust-map backbone for orphanages, community projects, and events on AWS Amplify (Gen 3), Next.js, PostgreSQL 17 with RLS and pgvector, passwordless Better Auth (Email OTP), Amazon S3, and Amazon Bedrock. Use when scaffolding, coding, writing SQL migrations, building verification pipelines, exposing headless APIs/webhooks, or preparing hackathon deliverables for this repository.
 ---
 
-# Attesta — Grassroots Philanthropy Trust & Safeguarding Layer
+# Maliga — Pluggable Real-World Trust & Verification Backbone
 
-## 1. Product Mission & Scope
+## 1. Product Mission & Scope (Horizontal Engine, Vertical Launch Wedge)
 
-Attesta is a **non-custodial, lightweight audit and child-safeguarding layer** that lets diaspora groups, corporate CSR teams, and foundations safely fund grassroots local organizations directly.
+Maliga is a **non-custodial, pluggable AI audit, safeguarding, and public accountability backbone** ("Stripe for real-world proof of work"). Any organization, event, or community plugs into the exact same 5-gate verification engine by selecting a **Policy Pack**, while our inaugural local orphanages serve as the live proving ground.
 
-- **Non-Custodial Principle:** Attesta NEVER holds, routes, or custodies donation funds. Donors send funds directly via existing rails (Bank Transfer, Mobile Money, or direct vendor payment) and record the external reference ID. Attesta verifies **Proof of Need** before funding and **Proof of Delivery** after supplies arrive.
-- **Inaugural Real-World Pilot:** Built generically for any grassroots organization (`CHILDRENS_HOME`, `COMMUNITY_KITCHEN`, `LOCAL_NGO`, `SCHOOL_PROGRAM`), launching with **3 real local orphanages** verifying recurring food and essential supply deliveries before January 15, 2027.
-- **Hackathon Target:** AWS "Amplify Your Ideas" (`#social-good` category). Every technical decision must optimize for:
-  1. **Technical Innovation & Originality** (Amplify Gen 3 + `pgvector` visual reuse detection + automated child-safeguarding redaction + Bedrock multimodal receipt/photo cross-audit).
-  2. **Craft & Execution** (reliable public URL, resilient offline capture PWA, clean repo & runnable README, zero leaked raw photos or PII).
-  3. **Usefulness & Impact** (built for real orphanage directors on low-bandwidth mobile connections and diaspora/CSR donors demanding verifiable impact).
+- **Non-Custodial Principle:** Maliga NEVER holds, routes, or custodies funds. Donors/sponsors pay directly via existing rails (`BANK_TRANSFER`, `MOBILE_MONEY`, `DIRECT_SUPPLIER`, `CASH_HANDOFF`) and log the external reference ID (plus optional PII-redacted transfer proof).
+- **Swappable Policy Packs (`organizations.policy_pack`):**
+  1. `CHILD_SAFEGUARDING_FOOD` *(Flagship Pilot)* — Strict child safeguarding (auto-quarantine minors, blur all faces, strip EXIF), receipt-to-supply visual match, regional commodity price-band checks, `geo_precision = 'CITY_CLUSTER'` (never exact address).
+  2. `EVENT_SPONSORSHIP` — Vendor invoice vs. event setup/delivery photo match, cross-event duplicate receipt detection, public sponsor spend breakdown, `geo_precision = 'EXACT_VENUE'`.
+  3. `COMMUNITY_MILESTONE` — Before/after milestone evidence, contractor receipt audit, multi-witness/peer confirmation, `geo_precision = 'NEIGHBORHOOD'`.
+- **Anti-Ghosting & Credibility Mechanics:**
+  - **Trust Ladder & Web of Trust:** Progressive trust tiers (`PILOT`/`TIER_1_STARTER` → `VERIFIED`/`TIER_2_VERIFIED` → `TRUSTED_VOUCHER`/`TIER_3_ESTABLISHED`) earned by closing verified proof loops, plus peer/supplier vouches (`peer_vouches` + `vouched_by_org_id` reputation staking).
+  - **Direct-to-Supplier (`DIRECT_SUPPLIER` / Grossiste) Rail:** Donors/sponsors pay vetted local wholesalers directly; the organization confirms pickup and uploads delivery proof.
+  - **Public Overdue Clocks:** Logged pledges set `proof_due_at` (default 7 or 14 days). Past-due items without verified proof surface publicly as `UNVERIFIED_OVERDUE`.
+  - **Anonymous-by-Default Donor Attestation (`MLG-XXXX-XXXX`):** Zero donor PII written to the immutable SHA-256 chain; donors verify deliveries privately via their blinded attestation code.
 
 ---
 
 ## 2. Mandatory Technical Stack (AWS Amplify Gen 3)
 
-Always defer to the official `aws-amplify` Agent Toolkit skill for exact CLI flags, safety confirmations, and deployment mechanics. Never use Amplify Gen 2 constructs (`amplify/data/resource.ts`, AppSync, DynamoDB, Cognito).
+Always defer to the official `aws-amplify` Agent Toolkit skill for exact CLI flags, safety confirmations, and deployment mechanics. Never use Amplify Gen 2 constructs (`amplify/data/resource.ts`, AppSync, DynamoDB, Cognito). Always invoke `/usr/local/bin/aws` (`amplifygen3`).
 
-- **Framework:** Next.js (App Router, TypeScript, Tailwind CSS) deployed on **AWS Amplify (Gen 3) Basic (Free) Plan**.
-- **Backend & Database:** Amplify Gen 3 managed **PostgreSQL 17** (`amplify.jsonc`, SQL migrations in `migrations/`).
-  - Enable `pgvector` via migration (`create extension if not exists "vector" with schema extensions cascade;`) for multimodal visual similarity duplicate detection.
-  - Enforce **Row-Level Security (RLS)** + explicit `GRANT` statements in the SAME migration for every table in `public`.
-- **Authentication:** Managed **Better Auth** (built into Amplify Gen 3 backend; users stored in environment-isolated PostgreSQL branches).
-- **Data Access:** `@aws-amplifygen3/backend-client-js` + `@aws-sdk/credential-providers`.
-  - User-scoped reads/writes MUST pass `webTokenProvider` so PostgreSQL RLS enforces access.
-  - Server-only privileged operations (verification pipeline updates, admin onboarding, public sanitized ledger publishing) use `service_role` strictly inside verified Next.js Route Handlers (`src/app/api/...`)—NEVER exposed to browser code.
+- **Framework:** Next.js 16 (App Router, TypeScript, Tailwind CSS v4) deployed on **AWS Amplify (Gen 3) Basic (Free) Plan** (`amplify.jsonc`, app `attesta-trust-layer`, custom production domain `https://usemaliga.com`).
+- **Backend & Database:** Amplify Gen 3 managed **PostgreSQL 17** (`migrations/`).
+  - `pgvector` (`extensions.vector(1024)`) for visual reuse detection (`public.find_similar_proofs`).
+  - **Strict Additive Migrations Only:** Never edit applied migrations. Every new table/column migration MUST enable RLS, add explicit `GRANT`s to `anon`/`authenticated`, and add covering FK indexes (`aws amplifygen3 local db lint` = 0 warnings).
+- **Authentication:** Managed **Better Auth** configured for **passwordless Email 6-Digit OTP** (`emailAndPassword.enabled = false`, `plugins.emailOtp.enabled = true`).
 - **First-Party AWS Integrations (Scoped IAM Mode — zero hardcoded credentials):**
-  1. **Amazon S3 (`s3` integration):** Exposes `BUCKET_NAME` and `BUCKET_REGION`.
-     - Prefix `private/raw/{submissionId}/` → original uploaded supply & receipt photos (never publicly served; accessible only to server routes and authenticated Admin/Owner checks via short-lived presigned URLs).
-     - Prefix `public/sanitized/{submissionId}/` → EXIF-stripped, face-redacted/quarantined supply photos and PII-redacted receipt thumbnails for the Public Verification Ledger.
-  2. **Amazon Bedrock (`bedrock` integration):** Connect with all-models access (omit `--arn`) so server code can invoke:
-     - **Multimodal Vision Model** (e.g., `BEDROCK_VISION_MODEL_ID` via env var, defaulting to an available cross-region Claude/Nova vision profile on the account) for handwritten/printed receipt extraction, supply-to-receipt cross-verification, PII detection, and child-safeguarding face/minor detection.
-     - **Multimodal Embedding Model** (e.g., `amazon.titan-embed-image-v1` or `amazon.nova-embed-multimodal-v1` via `BEDROCK_EMBED_MODEL_ID`) to generate image embeddings stored in PostgreSQL `pgvector` to catch re-photographed/cropped duplicate supply claims.
-- **Image Processing:** `sharp` (Node.js) in server route handlers for deterministic EXIF/GPS stripping, SHA-256 hashing, server-side Gaussian blur redaction over detected face/PII bounding boxes, and WebP compression.
+  1. **Amazon S3 (`attesta_storage`):** `BUCKET_NAME` & `BUCKET_REGION`.
+     - `private/raw/{submissionId}/` → original uploads (strictly private; presigned GET only for authenticated Admin/Owner).
+     - `public/sanitized/{submissionId}/` → EXIF-stripped, face-redacted/quarantined evidence and PII-redacted receipts.
+  2. **Amazon Bedrock (`attesta_ai`):** `BEDROCK_REGION` (`us.amazon.nova-pro-v1:0` vision + `amazon.titan-embed-image-v1` embeddings).
+- **Image Processing:** `sharp` for deterministic EXIF/GPS stripping, SHA-256 hashing, server-side blur/dark-bar redaction, and WebP normalization.
 
 ---
 
-## 3. Core Database Schema & RLS Rules (PostgreSQL 17)
+## 3. Database Schema (Additive Extensions Over Live Schema)
 
-Every migration MUST follow Amplify Gen 3 rules: enable RLS (`alter table ... enable row level security;`), define explicit `GRANT`s to `anon` and `authenticated`, and never expose raw photos or personal contact details to `anon`.
+Existing live tables (10 applied migrations):
+- `profiles`, `organizations`, `organization_private_contacts`, `organization_payout_rails`, `need_requests`, `funding_pledges`, `delivery_proofs`, `commodity_benchmarks`, `commodity_price_bands`, `trust_audit_logs`, `public_verified_ledger` view, `public.find_similar_proofs` RPC.
 
-### Tables to Create in `migrations/`
-
-1. **`profiles`**
-   - `id uuid primary key` (maps to Better Auth user ID)
-   - `role text not null check (role in ('ADMIN', 'ORG_STAFF', 'DONOR')) default 'DONOR'`
-   - `full_name text not null`
-   - `organization_id uuid references public.organizations(id)`
-   - `preferred_lang text not null default 'en' check (preferred_lang in ('en', 'fr'))`
-   - `created_at timestamptz default now()`
-2. **`organizations`**
-   - `id uuid primary key default gen_random_uuid()`
-   - `slug text unique not null`
-   - `name text not null`
-   - `org_type text not null check (org_type in ('CHILDRENS_HOME', 'COMMUNITY_KITCHEN', 'LOCAL_NGO', 'SCHOOL_PROGRAM'))`
-   - `region_public text not null` (City/Region ONLY, e.g., `"Douala, Littoral"` — NEVER exact street address)
-   - `vetting_status text not null default 'PENDING' check (vetting_status in ('PENDING', 'VERIFIED', 'SUSPENDED'))`
-   - `beneficiary_count int`
-   - `director_name_private text` (restricted via separate private table or column-level/view separation so `anon` never selects it)
-   - `director_phone_private text`
-   - `created_at timestamptz default now()`
-   - _Security Rule:_ Put sensitive director contacts in a separate table `organization_private_contacts` readable ONLY by `ADMIN` and matching `ORG_STAFF` so `organizations` can safely grant public `SELECT` for verified orgs without leaking private fields.
-3. **`need_requests`**
-   - `id uuid primary key default gen_random_uuid()`
-   - `organization_id uuid not null references public.organizations(id)`
-   - `title_en text not null`
-   - `title_fr text not null`
-   - `category text not null default 'FOOD_SUPPLIES'`
-   - `expected_items jsonb not null` (e.g., `[{"item":"rice_50kg","qty":4},{"item":"cooking_oil_5l","qty":4}]`)
-   - `target_amount_xaf integer not null`
-   - `target_amount_usd numeric(10,2) not null`
-   - `estimated_meals integer`
-   - `status text not null default 'OPEN' check (status in ('OPEN', 'FUNDED', 'SUBMITTED', 'VERIFIED'))`
-   - `created_at timestamptz default now()`
-4. **`funding_pledges` (Non-Custodial Transfer Log)**
-   - `id uuid primary key default gen_random_uuid()`
-   - `need_request_id uuid not null references public.need_requests(id)`
-   - `donor_user_id uuid`
-   - `donor_org_name text not null`
-   - `donor_type text not null check (donor_type in ('DIASPORA_GROUP', 'CSR', 'FOUNDATION', 'INDIVIDUAL'))`
-   - `amount_xaf integer not null`
-   - `amount_usd numeric(10,2)`
-   - `payment_rail text not null check (payment_rail in ('BANK_TRANSFER', 'MOBILE_MONEY', 'DIRECT_SUPPLIER', 'CASH_HANDOFF'))`
-   - `external_ref_id text not null` (private to Donor + Admin + Org)
-   - `is_public_donor boolean not null default false`
-   - `created_at timestamptz default now()`
-5. **`delivery_proofs`**
-   - `id uuid primary key default gen_random_uuid()`
-   - `need_request_id uuid not null references public.need_requests(id)`
-   - `organization_id uuid not null references public.organizations(id)`
-   - `submitted_by uuid not null`
-   - `raw_supply_s3_key text not null` (private — never returned on public routes)
-   - `raw_receipt_s3_key text not null` (private — never returned on public routes)
-   - `sanitized_supply_s3_key text` (publicly viewable only if safeguarding passed)
-   - `sanitized_receipt_s3_key text` (publicly viewable only after PII redaction)
-   - `supply_sha256 text not null`
-   - `receipt_sha256 text not null`
-   - `supply_embedding extensions.vector(1024)` (match exact dimension of chosen Bedrock embedding model)
-   - `receipt_embedding extensions.vector(1024)`
-   - `audit_status text not null default 'PENDING' check (audit_status in ('PENDING', 'VERIFIED', 'NEEDS_REVIEW', 'FLAGGED'))`
-   - `safeguarding_status text not null default 'PENDING' check (safeguarding_status in ('PENDING', 'CLEAN', 'REDACTED_FACES', 'QUARANTINED_MINORS'))`
-   - `exif_stripped boolean not null default false`
-   - `duplicate_max_similarity numeric(5,4)`
-   - `extracted_receipt jsonb` (structured line items, vendor, date, total_xaf, currency)
-   - `visual_match_score numeric(4,2)` (0.00–1.00)
-   - `price_variance_flags jsonb default '[]'::jsonb`
-   - `ai_reasoning_en text`
-   - `ai_reasoning_fr text`
-   - `certificate_hash text unique` (SHA-256 digest of immutable proof payload)
-   - `reviewed_by uuid`
-   - `reviewed_notes text`
-   - `verified_at timestamptz`
-   - `created_at timestamptz default now()`
-6. **`commodity_benchmarks`**
-   - `id uuid primary key default gen_random_uuid()`
-   - `region text not null` (e.g., `"Douala"`)
-   - `commodity_key text not null` (e.g., `"rice_50kg"`, `"cooking_oil_5l"`, `"milk_tin_400g"`, `"sugar_1kg"`, `"spaghetti_carton"`)
-   - `display_name_en text not null`
-   - `display_name_fr text not null`
-   - `min_price_xaf integer not null`
-   - `max_price_xaf integer not null`
-   - `updated_at timestamptz default now()`
-7. **Public View / RPC Functions (Required for Data API)**
-   - Wrap `pgvector` cosine similarity search in a PostgreSQL function in `public` (e.g., `public.find_similar_proofs(query_embedding extensions.vector, exclude_id uuid, threshold float)`) because Amplify Gen 3 Data API serves only the `public` schema.
-   - Create a `public_verified_ledger` SQL view (or server API projection) exposing ONLY sanitized S3 keys, aggregate stats, anonymized org region, redacted receipt line items, verification checklist booleans, and `certificate_hash`. NEVER expose `raw_*_s3_key`, `external_ref_id`, or private phone numbers.
+Pluggable Trust Backbone additive tables/columns:
+- **`organizations` extensions:** Expand `org_type` (`CHILDRENS_HOME`, `COMMUNITY_KITCHEN`, `COMMUNITY`, `EVENT_ORGANIZER`, `LOCAL_NGO`, `SCHOOL_PROGRAM`), add `policy_pack` (`CHILD_SAFEGUARDING_FOOD` | `EVENT_SPONSORSHIP` | `COMMUNITY_MILESTONE`), `geo_precision` (`CITY_CLUSTER` | `NEIGHBORHOOD` | `EXACT_VENUE`), `lat_public`, `lng_public`, and Trust Ladder cap helpers.
+- **`need_requests` extensions:** Support `UNVERIFIED_OVERDUE` status + overdue evaluation from `funding_pledges.proof_due_at`.
+- **`funding_pledges` extensions:** Add `supplier_name_optional` and `proof_due_at` (default `now() + interval '14 days'`).
+- **`delivery_proofs` extensions:** Add `policy_pack` (default `'CHILD_SAFEGUARDING_FOOD'`), `external_metadata` jsonb (for API callers), and `api_key_id` FK.
+- **`peer_vouches`:** `id`, `organization_id`, `voucher_name`, `voucher_role` (`LOCAL_SUPPLIER` | `COMMUNITY_LEAD` | `PARTNER_ORG`), `vouch_note`, `verified_by_admin`, `created_at`.
+- **`workspace_api_keys`:** `id`, `organization_id`, `label`, `key_prefix`, `key_hash` (SHA-256, never stored plaintext), `webhook_url`, `webhook_secret`, `is_active`, `last_used_at`, `created_at`.
+- **`webhook_deliveries`:** `id`, `api_key_id`, `organization_id`, `proof_id`, `event_type` (`verification.verified` | `verification.flagged` | `verification.needs_review`), `target_url`, `status_code`, `delivered`, `response_snippet`, `created_at`.
 
 ---
 
-## 4. The 5-Gate Automated Verification & Safeguarding Pipeline
+## 4. The 5-Gate Policy-Aware Verification Engine + Headless API
 
-Implement as an idempotent server-side orchestrator at `POST /api/proofs/verify` (callable after direct upload via presigned S3 URLs or multipart upload to `private/raw/`):
-
-1. **Gate 1 — Tamper-Evident Hashing & Deterministic EXIF Stripping**
-   - Download raw supply and receipt buffers from S3 `private/raw/...`.
-   - Compute `SHA-256` hashes on raw bytes and check exact hash collisions in `delivery_proofs`.
-   - Use `sharp(buffer).rotate().webp({ quality: 82 }).toBuffer()` (which strips 100% of EXIF, GPS, and camera metadata by default when `.withMetadata()` is omitted).
-   - Mark `exif_stripped = true`.
-2. **Gate 2 — Visual Reuse & Fraud Detection (`pgvector` + Bedrock Embeddings)**
-   - Generate multimodal image embeddings for both the supply photo and receipt photo via Amazon Bedrock.
-   - Query `public.find_similar_proofs(...)` using cosine similarity (`1 - (embedding <=> query_embedding)`).
-   - If similarity >= `0.90` against any prior submission (even if cropped or re-photographed at an angle), flag `duplicate_max_similarity` and force status to `FLAGGED` (`NEEDS_REVIEW` in Admin Queue).
-3. **Gate 3 — Automated Child Safeguarding & PII Detection (Bedrock Vision + `sharp`)**
-   - Run a dedicated safeguarding + audit vision call on the supply photo and receipt photo returning strict JSON:
-     - `faces_detected`: boolean
-     - `minors_suspected`: boolean
-     - `face_boxes`: normalized `[x, y, w, h]` coordinates (0..1)
-     - `pii_boxes_on_receipt`: normalized `[x, y, w, h]` for phone numbers, bank accounts, personal IDs
-     - `receipt_data`: `{ vendor_name, receipt_date, currency, line_items: [{ raw_text, matched_commodity_key, quantity, unit_price_xaf, total_xaf }], grand_total_xaf, is_handwritten, legibility_score }`
-     - `supply_items_visible`: array of visible goods
-     - `visual_match_score`: 0.0–1.0 (do photographed supplies match receipt items?)
-     - `reasoning_en` & `reasoning_fr`: concise 1–2 sentence audit explanation.
-   - **Hard Safeguarding Enforcement (Non-Negotiable):**
-     - If `minors_suspected === true`: set `safeguarding_status = 'QUARANTINED_MINORS'`. Do NOT publish the supply photo to `public/sanitized/`. Public ledger displays a privacy-protected placeholder badge (`"Photo Quarantined — Child Safeguarding Policy"`).
-     - Else if `faces_detected === true`: apply heavy server-side pixelation/blur using `sharp` composite over every bounding box (with 15% safety padding), upload blurred copy to `public/sanitized/`, and set `safeguarding_status = 'REDACTED_FACES'`.
-     - Else: upload EXIF-stripped copy to `public/sanitized/` and set `safeguarding_status = 'CLEAN'`.
-   - Always redact `pii_boxes_on_receipt` with solid dark bars via `sharp` before saving `sanitized_receipt_s3_key`.
-4. **Gate 4 — Local Market Price Sanity Check**
-   - Compare extracted `line_items` against `commodity_benchmarks` for the organization's region.
-   - Flag any item whose unit price exceeds `max_price_xaf * 1.25` or falls suspiciously below `min_price_xaf * 0.50` into `price_variance_flags`.
-5. **Gate 5 — Deterministic Verdict & Cryptographic Proof Certificate**
-   - `VERIFIED`: exact hash unique AND `duplicate_max_similarity < 0.90` AND `visual_match_score >= 0.70` AND `legibility_score >= 0.60` AND `price_variance_flags.length === 0` AND `safeguarding_status !== 'QUARANTINED_MINORS'`.
-   - `FLAGGED`: exact hash collision OR `duplicate_max_similarity >= 0.90` OR `visual_match_score < 0.45`.
-   - `NEEDS_REVIEW`: all intermediate edge cases (e.g., handwritten receipt low legibility, price spike >25%, or quarantined minor photo awaiting manual supply-only re-upload).
-   - Generate immutable `certificate_hash = sha256(deliveryId + supplySha256 + receiptSha256 + JSON.stringify(extractedReceipt) + verifiedAt)` and update `need_requests.status = 'VERIFIED'` when verified.
+1. **`POST /api/uploads/presign`** — Scoped S3 presigned PUT URLs under `private/raw/{submissionId}/`.
+2. **`POST /api/proofs/verify`** — Policy-aware 5-gate pipeline:
+   - **Gate 1 (Hash + EXIF Strip):** SHA-256 on raw bytes + `sharp` EXIF/GPS strip.
+   - **Gate 2 (Cross-Ledger Dedup):** Exact SHA-256 + `pgvector` cosine similarity (`>= 0.90` → `FLAGGED`).
+   - **Gate 3 (Policy-Aware Safeguarding + Vision Audit):** Bedrock Vision (`zod`-validated JSON).
+     - `CHILD_SAFEGUARDING_FOOD`: strict minor quarantine (`QUARANTINED_MINORS`, never published to `public/sanitized/`), face blur (`REDACTED_FACES`), receipt PII dark bars.
+     - `EVENT_SPONSORSHIP`: invoice vs. event setup/venue match, cross-event duplicate receipt detection, vendor PII redaction, minor safeguard still respected if minors appear.
+     - `COMMUNITY_MILESTONE`: before/after milestone comparison, contractor invoice audit, receipt PII redaction.
+   - **Gate 4 (Math + Unit Normalization + Price Bands):** Deterministic arithmetic (`±50 XAF`), 14-day receipt date check, regional `commodity_price_bands` variance check (`>125% max` → non-accusatory `PRICE_VARIANCE_ALERT`).
+   - **Gate 5 (Verdict, Certificate, Trust Ladder & Signed Webhooks):** Deterministic verdict, SHA-256 `certificate_hash`, Trust Ladder evaluation, and signed HMAC-SHA256 webhook dispatch (`X-Maliga-Signature: sha256=...`) with delivery log persistence.
+3. **`POST /api/v1/verifications` & `GET /api/v1/verifications/[certificateHash]`** — Public developer API authenticated via `Authorization: Bearer mlg_live_...`.
+4. **`GET /api/map`** — Privacy-tiered GeoJSON/pin endpoint obeying each workspace's `geo_precision` (`CITY_CLUSTER` rounds coordinates to city centroid with privacy radius; `EXACT_VENUE` returns venue pin).
+5. **`GET /api/ledger`** — Returns verified feed, transparent audit funnel telemetry (`verified`, `needsReview`, `flagged`, `overdue`), and overdue/flagged accountability log.
 
 ---
 
-## 5. The Four User Portals & UX Standards
+## 5. Portals & UX Architecture
 
-### Design & Accessibility Requirements
-
-- **Bilingual EN / FR Toggle:** First-class language switcher persisted in localStorage/profile across every screen (essential for Cameroon pilot orphanages and global diaspora/CSR donors).
-- **Visual Identity:** High-trust institutional clarity—clean crisp surfaces, daylight-readable contrast for mobile field capture, optional dark mode for desktop dashboards, warm accent gradient (`#FF7A18` → `#FF3D81`) reserved for primary CTAs, and semantic verification pills (Emerald `VERIFIED`, Amber `NEEDS REVIEW`, Rose `FLAGGED`, Indigo `SAFEGUARDING PROTECTED`).
-- **Offline-Resilient Field Capture (PWA):** Orphanage upload form stores pending submissions (compressed images + metadata) in **IndexedDB** (`idb-keyval` or custom wrapper) when offline, shows a clear `"Saved Offline — Will Auto-Sync"` queue badge, and automatically flushes when `navigator.onLine` returns.
-
-### Portal Routes
-
-1. **`/` — Public Verification Ledger (No Login Required — Primary Judge Landing Page)**
-   - Hero strip explaining the non-custodial trust layer + live aggregate KPIs (Verified Deliveries, Estimated Meals Accounted For, Active Vetted Organizations, Safeguarding Checks Passed).
-   - Filterable feed of verified deliveries showing sanitized supply thumbnails, region only, itemized receipt summary, and verification checklist pills (`Unique Image ✓`, `EXIF Stripped ✓`, `Safeguarding Passed ✓`, `Receipt Matched ✓`, `Market Price Normal ✓`).
-   - **Interactive Demo Sandbox Banner:** Clearly labeled button for judges to explore live verified pilot certificates OR jump into a guided **Safeguarding & Fraud Simulator** (where judges can test uploading a duplicate or face-containing sample without polluting real pilot totals).
-2. **`/verify/[certificateHash]` — Shareable Cryptographic Proof Certificate**
-   - Permanent, print/ESG-report-friendly certificate page with QR code, SHA-256 tamper-evident fingerprint, sanitized supply image, redacted receipt line-item table, AI audit confidence breakdown, and plain-language bilingual audit summary.
-3. **`/org` — Orphanage Field Capture App (Mobile-First PWA, Role: `ORG_STAFF`)**
-   - Large tap targets, minimal text, EN/FR toggle.
-   - 3-step flow: (1) Pick active Need Request → (2) Snap/upload Supply Delivery Photo → (3) Snap/upload Local Market Receipt (printed or handwritten) → Submit (online or queued offline in IndexedDB).
-   - Live status tracker showing AI verification progress (`Pending` → `Verified` / `Needs Review`).
-4. **`/donor` — Private Donor & CSR Audit Dashboard (Role: `DONOR`)**
-   - Browse vetted organizations' open Need Requests.
-   - Log a non-custodial **Funding Pledge** (amount, payment rail, external transaction ref, public/anonymous toggle).
-   - Inspect full audit logs, itemized receipts, AI confidence scores, and Proof Certificate links for funded needs.
-5. **`/admin` — Trust Ops Console (Role: `ADMIN`)**
-   - Vet/approve Organizations and create pilot `ORG_STAFF` accounts.
-   - Review `FLAGGED` and `NEEDS_REVIEW` submissions side-by-side (presigned private images, similarity match warning, price benchmark comparison, one-click Approve / Reject / Request Re-upload with audit note).
-   - Manage regional `commodity_benchmarks` (seeded for Douala/Yaoundé in XAF).
+1. **`/` — Public Trust Center & Ledger:** 4-card KPI bento (with honest funnel counts), tabs for **Verified Feed**, **Public Trust Map** (interactive Leaflet/OSM map respecting `geo_precision`), **Overdue & Flagged Log**, plus **Attestation Code Lookup (`MLG-XXXX-XXXX`)** and **In-Memory Verification Sandbox**.
+2. **`/verify/[certificateHash]` — Shareable Cryptographic Proof Certificate:** Tactile `.receipt-serrated` header, SHA-256 digest, QR code, sanitized evidence, redacted receipt table, 4-layer audit report, peer vouches, bilingual AI reasoning, and copyable HTML/Markdown embed badge.
+3. **`/org` — Mobile-First Field Capture PWA (`ORG_STAFF`):** Profile/vetting, Needs, Payouts, Proof of Delivery with IndexedDB offline auto-sync queue, two-party counter-sign, and Peer Vouching.
+4. **`/donor` — Donor / Sponsor / CSR Portal (`DONOR`):** Vetted organizations directory (filterable by Policy Pack & Trust Tier) + **My Donations & Receipts** tab with `DIRECT_SUPPLIER` rail, PII-redacted payment receipt upload, and proof-due countdown.
+5. **`/admin` — Trust Ops Console (`ADMIN`):** Side-by-side anomaly review queue, organization vetting & Trust Tier/Peer Vouch management, responsiveness ratings, and regional `commodity_benchmarks` editor.
+6. **`/developers` — Pluggable Trust API & Webhooks Console:** Generate/revoke scoped `workspace_api_keys`, configure webhook URL + signing secret, copy ready-to-run `curl` for `POST /api/v1/verifications`, and inspect live webhook delivery logs.
 
 ---
 
-## 6. Guardrails, Security & Operational Rules
+## 6. Guardrails & Safety Rules
 
-1. **Zero Child Exploitation / Privacy Leaks:** Raw images NEVER leave `private/raw/` without authenticated `ADMIN` authorization. Public routes NEVER query raw S3 keys, GPS data, exact orphanage addresses, or director phone numbers.
-2. **Production Deployment Guard:** NEVER run `aws amplifygen3 deploy --env production` or delete environments/integrations without explicit user confirmation (consistent with the official `aws-amplify` skill). Always iterate in local (`aws amplifygen3 local run`) and `preview` (`aws amplifygen3 deploy`) first.
-3. **Graceful Error Handling & Fallbacks:** Every Bedrock call must enforce strict JSON validation (`zod`), handle throttling/malformed output gracefully by routing the submission to `NEEDS_REVIEW` (never crashing the UI), and log structured server diagnostics.
-4. **Pilot Data Separation:** Include an `is_demo boolean default false` column on `delivery_proofs` so real pilot deliveries from the 3 orphanages are clearly distinguished from judge sandbox test submissions.
-5. **Hackathon Repo Deliverables:** Maintain an exemplary `README.md` containing:
-   - Architecture diagram (Mermaid) showing Amplify Gen 3, PostgreSQL 17 (`pgvector` + RLS), Better Auth, S3, and Bedrock.
-   - Exact step-by-step local setup instructions (`aws amplifygen3 local run`, `aws amplifygen3 var download .env.local --env preview`).
-   - Monthly running cost breakdown proving Amplify Basic Free Tier ($0) + per-verification Bedrock/S3 micro-costs (~$0.01–$0.03 per verified delivery).
-   - Dedicated `docs/HACKATHON_SUBMISSION.md` draft covering the 500+ word Builder Center article sections and <3 min demo video script.
-
-## Design System & Visual Tokens (Tailwind CSS v4)
-
-### Aesthetic Direction: "Institutional Ledger + Tactile Receipt"
-
-Blend institutional compliance clarity (crisp white cards, 1px hairline borders, deep forest green actions, muted cool-stone canvas) with tactile receipt proof motifs (high-contrast charcoal summary headers, perforated dividers, serrated bottom receipt edges, and vibrant emerald verification badges).
-
-- **Default Theme:** Light Mode across all desktop portals (`/`, `/donor`, `/admin`) and field capture (`/org`), with full Dark Mode toggle (`#0D100E` canvas / `#151A17` cards) prioritized on `/org` and `/verify/[hash]`.
-- **Child Safeguarding Visual Rule:** NEVER render human or child faces on public cards. Public cards display sanitized supply photos, redacted receipt thumbnails, or an indigo `Safeguarding Protected` shield placeholder.
-
-### Typography (`next/font/google`)
-
-- **UI & Headings (`--font-sans`):** `Plus Jakarta Sans` (Weights: 400, 500, 600, 700). Headings use tight tracking (`-0.02em`).
-- **Financials, Hashes & Receipts (`--font-mono`):** `JetBrains Mono` (Weights: 400, 500, 600) with `tabular-nums` strictly applied to all XAF/USD totals, percentages, timestamps, and SHA-256 certificate fingerprints.
-
-### Tailwind CSS v4 Theme Tokens (`src/app/globals.css`)
-
-```css
-@import "tailwindcss";
-
-@custom-variant dark (&:where(.dark, .dark *));
-
-@theme {
-  /* Fonts */
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-
-  /* Brand & Action Palette (Amanah Forest + Doneta Teal + Reimburse Emerald) */
-  --color-forest-950: #0b2920;
-  --color-forest-900: #113c2e; /* Primary desktop CTA & brand mark */
-  --color-forest-800: #0f5246; /* Sidebar active pill */
-  --color-emerald-500: #22c55e; /* Verified stamp, mobile FAB, receipt totals */
-  --color-emerald-600: #16a34a;
-  --color-emerald-50: #ecfdf3; /* Tinted positive pill surface */
-
-  /* Neutral Surfaces (Light Mode) */
-  --color-canvas: #f6f8f7; /* Main app background */
-  --color-surface: #ffffff; /* Card surface */
-  --color-surface-sub: #f2f4f3; /* Inset 4-column metric strip inside cards */
-  --color-border: #e4e8e6; /* 1px crisp card hairline */
-  --color-ink-900: #111815; /* Primary text */
-  --color-ink-500: #5c6862; /* Secondary labels & metadata */
-
-  /* Tactile Receipt & Dark Mode Surfaces */
-  --color-receipt-bg: #141816; /* High-contrast receipt header card */
-  --color-receipt-sub: #1f2522; /* Inner stat tiles on receipt card */
-  --color-dark-canvas: #0d100e;
-  --color-dark-surface: #151a17;
-  --color-dark-border: #252d28;
-
-  /* Semantic Audit Status Colors */
-  --color-status-verified: #16a34a;
-  --color-status-review: #d97706; /* Amber — Needs Review / Price variance */
-  --color-status-flagged: #dc2626; /* Rose/Red — Duplicate / Fraud flagged */
-  --color-status-safeguarding: #4f46e5; /* Indigo — Face blurred / Minor quarantined */
-
-  /* Radii & Shadows */
-  --radius-card: 1rem; /* 16px */
-  --radius-pill: 9999px;
-  --shadow-card: 0 1px 2px rgba(17, 24, 21, 0.04);
-  --shadow-fab: 0 8px 20px rgba(34, 197, 94, 0.35);
-}
-
-/* Signature Tactile Receipt Serrated Bottom Edge (for /org hero & /verify/[hash]) */
-.receipt-serrated {
-  position: relative;
-}
-.receipt-serrated::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8px;
-  height: 8px;
-  background:
-    linear-gradient(135deg, var(--color-receipt-bg) 50%, transparent 50%) 0 0 /
-      12px 8px repeat-x,
-    linear-gradient(225deg, var(--color-receipt-bg) 50%, transparent 50%) 0 0 /
-      12px 8px repeat-x;
-}
-```
+1. **Zero Child Exploitation / Privacy Leaks:** Raw images NEVER leave `private/raw/` without authenticated `ADMIN` authorization. `CHILD_SAFEGUARDING_FOOD` workspaces NEVER expose exact street addresses or exact GPS pins (`geo_precision = 'CITY_CLUSTER'`).
+2. **Production Guard:** NEVER run `aws amplifygen3 deploy --env production`, delete environments/integrations, or wipe production data without explicit user confirmation. Work locally and in `preview` (`aws amplifygen3 deploy`).
+3. **Never Commit Secrets:** Never commit `.env.local`, `.secrets/`, or plaintext API keys (`workspace_api_keys` stores only `key_prefix` + `SHA-256(key)`).

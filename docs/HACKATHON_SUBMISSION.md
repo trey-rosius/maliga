@@ -1,6 +1,7 @@
 # Maliga — AWS "Amplify Your Ideas" Hackathon Submission Package (`#social-good`)
 
 > **Live Production App:** https://usemaliga.com  
+> **Multi-Vertical Preview Showcase:** https://preview-t2bx--attesta-trust-layer.amplify.app  
 > **Solutions Architecture (Draw.io):** [`docs/architecture/maliga-solutions-architecture.drawio`](architecture/maliga-solutions-architecture.drawio)  
 > **Core Tagline:** *Privacy for the child. Anonymity for the donor. Public proof for every \$1.*
 
@@ -9,64 +10,54 @@
 ## Part 1: AWS Builder Center Article Draft
 
 ### Title
-**Building Maliga: Privacy for the Child, Anonymity for the Donor, and Public Proof for Every Dollar — Built Worldwide on AWS Amplify Gen 3**
+**Building Maliga: A Pluggable AI Trust API, Safeguarding Pipeline, and Public Trust Map — Built on AWS Amplify Gen 3**
 
 ### 1. The Problem: Donor Fear of Misuse Is One of Philanthropy's Biggest Bottlenecks
-Many people have had the exact same instinct: wanting to help a local children's home or community kitchen, yet driving there personally with bags of rice and cooking oil because they do not want their donation quietly funding someone's lifestyle.
+Many people have had the exact same instinct: wanting to help a local children's home, community event, or hometown project, yet delivering supplies personally because they do not want their contribution quietly funding someone's lifestyle.
 
-That instinct isn't cynicism—**2025–2026 sector data proves donor fear of misuse is a massive global bottleneck** starving legitimate grassroots homes of funding:
+**2025–2026 sector data proves donor fear of misuse is a massive global bottleneck** starving legitimate grassroots operators of funding:
 
 - **Insider misuse is real and widespread:** In the **2026 BDO Charity Fraud Report**, **38%** of charity fraud perpetrators were insiders working within the organization. Misappropriation of cash or assets (**34%**) was the #1 fraud type—followed by payment diversion (**27%**) and expenses fraud (**25%**).
-- **Lost donations almost never come back:** **73%** of fraud-affected charities suffered direct financial losses, and only **32%** ever recovered the funds. Nearly half (**45%**) of charity leaders admitted an *"over-reliance on trust"* remains a major barrier to preventing fraud, while **48%** cited a lack of resources to build real audit controls.
-- **Everyday donors are walking away:** According to the **Fundraising Effectiveness Project (Q2 2026)**, while wealthy major donors push headline totals up, micro-donors (**\$1 to \$100**) dropped **4.2%**, and only **11.3%** of first-time donors ever give a second time—meaning nearly **9 out of 10** new donors give once and vanish.
-- **Frontline proof drives trust—and grassroots homes suffer most:** Regulator studies confirm that public trust hinges directly on whether donors believe their money reaches the frontline, and small local charities are hit hardest when trust erodes.
-- **A painful privacy trap on both sides:** When well-meaning homes *do* try to prove delivery, they often post WhatsApp photos of children holding sacks of food (exposing minors' faces and exact GPS coordinates embedded in EXIF metadata)—while donors who prefer to give quietly are forced onto public crowdfunding walls that expose their real names.
-
-When donors don't trust intermediaries, they either stop giving or resort to delivering food in person—**which cannot scale across cities or borders**.
+- **Lost donations almost never come back:** **73%** of fraud-affected charities suffered direct financial losses, and only **32%** ever recovered the funds. Nearly half (**45%**) of charity leaders admitted an *"over-reliance on trust"* remains a major barrier to stopping fraud, while **48%** cited a lack of resources to build real audit controls.
+- **Everyday donors are walking away:** According to the **Fundraising Effectiveness Project (Q2 2026)**, micro-donors (**\$1 to \$100**) dropped **4.2%**, and only **11.3%** of first-time donors ever give a second time—meaning nearly **9 out of 10** new donors give once and vanish.
+- **A painful privacy trap on both sides:** When well-meaning homes *do* try to prove delivery, they often post WhatsApp photos of children holding sacks of food (exposing minors' faces and exact GPS coordinates in EXIF metadata)—while donors who prefer to give quietly are forced onto public crowdfunding walls that expose their real names.
 
 ---
 
-### 2. Our Solution: Maliga — Global Non-Custodial Verification, Built to Scale Anywhere
-**Maliga** lets a donor anywhere in the world get the same certainty as driving to the orphanage themselves—**without Maliga ever holding a single dollar of donation money**.
+### 2. Our Solution: Horizontal Verification Engine, Vertical Launch Wedge
+**Maliga** is a **non-custodial, pluggable AI trust backbone and Public Trust Map** ("Stripe for real-world proof of work") that gives any donor or sponsor worldwide the same certainty as driving to the site themselves—**without Maliga ever holding a single dollar**.
 
-Designed as a **global trust backbone for grassroots philanthropy** (orphanages, community kitchens, school feeding programs, and medical outreach anywhere in the world, launching with an inaugural pilot cohort in Cameroon to prove offline-first 2G/3G resilience and local market receipts), Maliga separates **money movement** from **independent verification**:
+Instead of hardcoding rules for only one vertical, every organization, community project, or event plugs into the exact same **5-gate AI pipeline** by selecting a **Verification Policy Pack**, with our inaugural local orphanages proving the engine under messy real-world conditions:
 
-- **Zero Custody (`$0` Held):** Donors pay verified homes—or preferably their vetted local wholesale suppliers (*grossistes*)—directly via Mobile Money, bank transfer, or direct supplier payment.
-- **Zero Child Exposure:** Every uploaded photo is deterministically scrubbed of EXIF/GPS metadata and screened for minors and faces before a single pixel can reach public storage.
-- **Zero Donor PII on the Hash Chain (Pseudonymous Proof Pattern):** Donors are **anonymous by default**. When a donor funds a need, their real identity and transfer reference stay inside a private, RLS-protected table—never written into the immutable SHA-256 chain. Instead, Maliga issues a **Blinded Attestation Code** (e.g., `MLG-DOUA-2026`) and an off-chain **3-state visibility toggle** (`Anonymous (Default)` · `Alias / Group Name` · `Public / CSR`). Donors can paste their code into the public verifier anytime to inspect the exact market receipt and delivery photo—and even change their display preference later without ever breaking the SHA-256 chain.
-- **Auto-Redacted Donor Transfer Slips:** When a donor uploads a Mobile Money confirmation screenshot or bank transfer slip, Amazon Bedrock Vision + `sharp` automatically black out the sender's name, phone number, account number, and wallet balance before saving—while auto-extracting the confirmation ID and amount.
-- **Accountability & Urgency (Hybrid Responsiveness Ranking):** Maliga measures objective average proof-turnaround hours (`pledge → verified proof`) and pairs it with a Trust Ops **1–5 ★ Responsiveness Rating**. Homes that respond quickly with crisp receipts rise to the top of the **Recommended** donor directory (`★ 4.9 · Fast Responder`), creating a constructive urgency loop without shaming newly vetted homes.
+| Policy Pack | What Gets Verified | Core Ruleset | Map Privacy Precision |
+|---|---|---|---|
+| **`CHILD_SAFEGUARDING_FOOD`** *(Flagship Pilot)* | Food & supply deliveries against donor transfers | Auto-quarantine minors, blur faces, strip EXIF, match supply photo to market receipt, check regional wholesale XAF price bands | `CITY_CLUSTER` (2.2 km shaded circle — never exact address) |
+| **`EVENT_SPONSORSHIP`** | Community event & meetup sponsor budgets (venue, catering, AV, swag) | Match vendor invoices to setup/delivery photos, cross-event duplicate receipt block, public sponsor spend breakdown | `EXACT_VENUE` (publicly shareable venue pin) |
+| **`COMMUNITY_MILESTONE`** | Boreholes, school repairs, medical drives, diaspora projects | Progress/before-after photos, contractor receipts, multi-witness peer vouches | `NEIGHBORHOOD` (550 m neighborhood circle) |
+
+#### Anti-Ghosting & Institutional Trust Mechanics
+- **Zero Custody (`$0` Held) & Direct-to-Supplier (`DIRECT_SUPPLIER` / Grossiste):** Donors pay vetted wholesalers or verified accounts directly and upload PII-redacted payment slips.
+- **Public Overdue Clocks:** Every logged pledge sets a 7- or 14-day `proof_due_at` deadline. Past-due items without verified proof flip publicly to **`UNVERIFIED_OVERDUE`** on the **Overdue & Flagged Log** so donors inspect honest funnel stats (`Verified`, `Review`, `Blocked`, `Overdue`) rather than a black box.
+- **Trust Ladder & Web of Trust:** Workspaces start at `TIER_1_STARTER` and unlock `TIER_2_VERIFIED` and `TIER_3_ESTABLISHED` / `TRUSTED_VOUCHER` by closing clean proof loops, backed by **Local Peer & Supplier Vouches** and automatic **Reputation Staking** downgrades if a vouched org triggers confirmed fraud.
+- **Pseudonymous Donor Attestation (`MLG-XXXX-XXXX`):** Donors are anonymous by default with zero PII ever sealed into the SHA-256 certificate chain.
+- **Two Pluggable Surfaces:**
+  - **Headless API + Signed Webhooks (`/api/v1/verifications`, `/developers`):** Any external app, event site, or WhatsApp bot submits evidence with a scoped `mlg_live_...` key and receives a permanent `/verify/[certificateHash]` link, embeddable HTML/Markdown badge, and `X-Maliga-Signature` HMAC-SHA256 webhook.
+  - **Privacy-Tiered Public Trust Map (`GET /api/map`, Leaflet/OSM):** Lets donors and corporate sponsors filter cities by vertical and inspect verified track records without compromising children's safety.
 
 ---
 
 ### 3. Solutions Architecture on AWS Amplify Gen 3
-*(See editable diagram in [`docs/architecture/maliga-solutions-architecture.drawio`](architecture/maliga-solutions-architecture.drawio))*
-
-Building a production security boundary with Row-Level Security, vector similarity fraud search, strict S3 prefix isolation, email-verified RBAC, and multimodal vision normally takes months of VPC, IAM, and pipeline glue. **AWS Amplify Gen 3** collapsed the entire full-stack architecture into one reproducible codebase (`amplify.jsonc` + 7 versioned SQL migrations):
-
-- **AWS Amplify Gen 3 Hosting + Next.js 16 (App Router):** Serves role-aware bilingual (`EN` / `FR`) portals across desktop and mobile, an offline-first PWA (`/org`) with an IndexedDB queue for low-connectivity regions worldwide, live cryptographic integrity auditing (`GET /api/ledger/integrity`), and an embeddable *Verified by Maliga* SVG badge (`GET /api/seal`).
-- **Managed PostgreSQL 17 + `pgvector` + Strict RLS:** 7 versioned SQL migrations passing `aws amplifygen3 local db lint --level performance` with **0 findings**. Private director contacts, legal vetting documents, payout rails, and donor identities have **zero `anon` access**, and column-level `SELECT` grants on `delivery_proofs` prevent raw S3 keys or embeddings from ever being queried publicly.
-- **Managed Better Auth (`requireEmailVerification: true`):** Powers RBAC across `ANON`, `DONOR`, `ORG_STAFF`, and `ADMIN`, injecting live organization verification status (`PENDING`, `VERIFIED`, `SUSPENDED`) into every SSR render.
-- **First-Party Passwordless Integrations (`attesta_storage` + `attesta_ai`):** Connected via `aws amplifygen3 integration connect` with zero static API keys:
-  - **Amazon S3 (`attesta_storage`):** Strictly isolated prefixes (`private/raw/`, `private/vetting/`, `public/sanitized/`), SSE-S3 encryption, and short-lived scoped presigned URLs.
-  - **Amazon Bedrock Runtime (`attesta_ai`):** Invoked directly via `@aws-sdk/client-bedrock-runtime` using **Amazon Nova Pro (`us.amazon.nova-pro-v1:0`)** and **Amazon Titan Multimodal Embeddings (`amazon.titan-embed-image-v1`)**.
-
-#### Why Direct Bedrock Runtime (Instead of an Autonomous Agent Loop)
-For child safeguarding and financial auditing, we deliberately engineered a **deterministic, fail-closed 5-gate pipeline** rather than an open-ended autonomous agent loop. Critical guarantees—EXIF/GPS removal, minor photo quarantine, `pgvector` duplicate rejection, price-band checks, and zero-PII SHA-256 certificate sealing—execute in deterministic server-side code so an AI model can **never** skip a safety gate or publish an unscreened image.
+- **AWS Amplify Gen 3 Hosting + Next.js 16 (App Router):** Serves bilingual (`EN` / `FR`) portals (`/`, `/donor`, `/org` offline PWA with IndexedDB sync, `/admin`, `/verify/[hash]`, `/apply`, `/developers`), SSR-safe dynamic Leaflet Trust Map, and embeddable SVG seals (`GET /api/seal`).
+- **Managed PostgreSQL 17 + `pgvector` + Strict RLS:** 11 additive SQL migrations passing `aws amplifygen3 local db lint` with **0 findings**. Private contacts, legal vetting docs, API key hashes, webhook secrets, and raw S3 keys have **zero `anon` access**.
+- **Passwordless Managed Better Auth (Email 6-Digit OTP):** Eliminates password friction for busy field directors while enforcing RBAC (`ANON`, `DONOR`, `ORG_STAFF`, `ADMIN`).
+- **First-Party Passwordless AWS Integrations (Scoped IAM Mode):**
+  - **Amazon S3 (`attesta_storage`):** Strictly isolated `private/raw/`, `private/vetting/`, and `public/sanitized/` prefixes.
+  - **Amazon Bedrock Runtime (`attesta_ai`):** **Amazon Nova Pro (`us.amazon.nova-pro-v1:0`)** for multimodal policy-aware receipt OCR, visual matching, and safeguarding detection + **Amazon Titan Multimodal Embeddings (`amazon.titan-embed-image-v1`)** for 1,024-dim `pgvector` visual duplicate detection.
 
 ---
 
-### 4. Inside the 5-Gate Automated Verification & Safeguarding Engine
-1. **Gate 1 — Deterministic EXIF/GPS Strip & SHA-256:** Raw uploads land strictly in S3 `private/raw/{submissionId}/` via 5-minute presigned URLs. `sharp` computes exact SHA-256 digests and strips **100% of EXIF/GPS metadata** while normalizing to WebP.
-2. **Gate 2 — Multimodal Duplicate Photo Fraud Catch:** `amazon.titan-embed-image-v1` generates 1,024-dimensional embeddings for both the supply photo and receipt. Our `pgvector` HNSW RPC (`public.find_similar_proofs(...)`) catches cropped, rotated, or recycled fraud photos (`cosine similarity ≥ 0.90` → `FLAGGED`).
-3. **Gate 3 — Receipt OCR, Visual Match, Child Safeguarding & PII Redaction:** `us.amazon.nova-pro-v1:0` (`ConverseCommand`) reads printed and handwritten receipts in any language/currency, verifies visual supply-to-receipt alignment, and returns bounding boxes for faces, suspected minors, and PII. Any suspected minor triggers **hard quarantine** (`QUARANTINED_MINORS` — never published to `public/sanitized/`); adult faces are blurred via `sharp`; vendor/sender phone numbers and account details are blacked out with solid charcoal PII bars. Malformed AI outputs fail safely via Zod into `NEEDS_REVIEW`.
-4. **Gate 4 — Regional Commodity Price-Band Check:** Extracted unit prices are validated against regional commodity benchmarks (easily extensible to any country/currency worldwide), automatically routing spikes `> +25%` to Trust Ops `NEEDS_REVIEW`.
-5. **Gate 5 — Deterministic Verdict & Zero-PII Cryptographic Certificate:** Passing deliveries receive a deterministic SHA-256 `certificate_hash` (strictly excluding all donor PII), a live root-hash verification check (`verify_ledger_integrity()`), and a shareable QR certificate (`/verify/[certificateHash]`).
-
----
-
-### 5. Unit Economics & Global Impact
-Running on the **AWS Amplify Gen 3 Basic Free Tier (`$0/month`)**, each end-to-end verified delivery costs roughly **`$0.005–$0.01`** across Amazon Bedrock Nova Pro, Titan Multimodal Embeddings, and Amazon S3—making institutional-grade fraud prevention, donor anonymity, and child safeguarding affordable for even a single grassroots grocery delivery anywhere in the world.
+### 4. Unit Economics & Global Impact
+Running on the **AWS Amplify Gen 3 Basic Free Tier (`$0/month`)**, each end-to-end verified proof costs **`~$0.008–$0.015`** across Bedrock Nova Pro, Titan Embeddings, and S3—making institutional-grade fraud prevention, child safeguarding, and public accountability affordable for every orphanage, meetup, and community project worldwide.
 
 ---
 
@@ -74,9 +65,9 @@ Running on the **AWS Amplify Gen 3 Basic Free Tier (`$0/month`)**, each end-to-e
 
 | Time | Screen / Route | Action on Screen | Voiceover Talking Points |
 |---|---|---|---|
-| **0:00 – 0:25** | `/` (Live Production: `usemaliga.com`) | Show Hero (*"Privacy for the child · Anonymity for the donor · Public proof for every \$1"*), dual clear paths (**Fund a Verified Cause** & **Register Organization**), and real EXIF-stripped rice/oil & milk delivery cards. Toggle **EN ↔ FR**. | "In 2026, 38% of charity fraud is insider misuse and nearly 9 in 10 first-time donors never give again because they don't know if their money reached the frontline. Meet **Maliga**—a global, non-custodial AI audit and safeguarding trust layer on **AWS Amplify Gen 3** that gives any donor worldwide the same certainty as delivering food in person." |
-| **0:25 – 0:55** | `/` → **Look up my Attestation Code** & **Verify Integrity & Seal** | Click sample code **`MLG-DOUA-2026`** (shows `Anonymous Supporter · MLG-DOUA`, zero PII, live supply photo + PII-redacted receipt) and **`MLG-CLB1-2026`** (`Douala Running Crew`). Open **Verify Integrity & Seal** showing `0 broken links` + live SVG seal. | "Most platforms force a false choice between opaque black boxes and exposing donor names or children's faces. Maliga keeps donors anonymous by default using blinded `MLG-XXXX-XXXX` codes with zero personal data sealed into our SHA-256 chain—plus a live integrity verifier and embeddable Verified Seal." |
-| **0:55 – 1:25** | `/` → **Test Fraud & Safeguarding Sandbox** | Run **Duplicate Receipt** (`pgvector` catch → `FLAGGED`), **Price Anomaly** (inflated rice price vs. regional ceiling → `NEEDS_REVIEW`), and **Minor Safeguarding** (`QUARANTINED_MINORS`, supply photo withheld, real Douala receipt redacted with dark PII bar). | "Under the hood, every proof passes 5 deterministic gates using Amazon Bedrock Nova Pro, Titan Multimodal Embeddings, `pgvector`, and `sharp`: stripping EXIF/GPS, catching recycled photos, flagging inflated prices, and quarantining any photo with a suspected minor before a pixel reaches public storage." |
-| **1:25 – 1:55** | `/donor` → Open **Fund** Modal | Highlight **Recommended (Fastest Proof)** ranking with **`★ 4.8 · Fast Responder`** badges. Click **Fund**, upload a Mobile Money confirmation screenshot (show live AI PII dark-bar redaction erasing name/phone & auto-filling confirmation ID), and show the **3-state visibility toggle** defaulting to **Anonymous**. | "Because Maliga holds zero funds, donors transfer directly via Mobile Money, bank, or a vetted local supplier. Upload your payment screenshot and Bedrock automatically scrubs your name and phone number before saving, issuing your private Attestation Code." |
-| **1:55 – 2:20** | `/org` (Organization Workspace PWA) | Show the **Verification Status Tracker** (`Unverified` banner → `Verified ✓`), **Profile & Status** with MINAS/legal doc upload, **Needs & Items** (7 categories including construction/repairs with safeguarded area photos), and **Offline Queue** auto-sync. | "Grassroots homes anywhere in the world—even on unreliable 2G/3G—can register in 3 steps, upload legal vetting documents, list needs in one language with automatic EN/FR translation, and capture delivery proofs offline." |
-| **2:20 – 2:45** | `/admin` (Trust Ops) + Draw.io Solutions Architecture slide | Show redesigned segmented tabs, **All / Unverified / Verified / Suspended** filters, **Approve/Suspend** confirmation modal, and **1–5 ★ Responsiveness Rating** alongside auto-measured proof turnaround hours. Close on Architecture diagram & **`~$0.01/delivery`** unit economics. | "Trust Ops vets homes with legal docs, audits flagged anomalies, and rates proof turnaround so responsive homes rise to the top—all powered by AWS Amplify Gen 3, PostgreSQL 17 `pgvector`, Better Auth, S3, and Amazon Bedrock for about one cent per verified delivery." |
+| **0:00 – 0:25** | `/` (Public Trust Center) | Show Hero (*"Privacy for the child · Anonymity for the donor · Public proof for every \$1"*), **Live Ledger Totals** + **Transparent Audit Funnel** (`Verified`, `Review`, `Blocked`, `Overdue`), and multi-vertical cards (**Child Safety & Food** + **Event Sponsorship**). Toggle **EN ↔ FR**. | "In 2026, 38% of charity fraud is insider misuse and nearly 9 in 10 first-time donors never give again. Meet **Maliga**—a non-custodial, pluggable AI trust API and Public Trust Map on **AWS Amplify Gen 3** that turns any delivery, event budget, or community milestone into cryptographic proof of work." |
+| **0:25 – 0:55** | `/` → **Public Trust Map** & **Overdue & Flagged Log** | Switch to **Public Trust Map**: highlight the dashed **City Cluster** privacy circle protecting children's homes vs. the **Exact Venue** gold pin for **Douala Tech & Builders Summit**. Click **Overdue & Flagged Log** showing an overdue proof clock and a blocked duplicate receipt. | "Every workspace picks a Policy Pack. Orphanages lock to city-cluster privacy circles with strict minor quarantine, while public events pin exact venues. And instead of hiding bad news, our anti-ghosting overdue clocks and blocked duplicate log stay public." |
+| **0:55 – 1:25** | `/` → **Fraud & Privacy Sandbox** | Click **Fraud & Privacy Sandbox** (no login): run **Inflated Receipt** (`1 sac riz 50kg @ 36,000 XAF` → `PRICE_VARIANCE_ALERT`), **Duplicate Blocked** (`pgvector` catch), and **Child Privacy Guard** (`QUARANTINED_MINORS`, supply photo withheld + dark PII bar on real Douala receipt). | "Every submission passes 5 deterministic gates using Amazon Bedrock Nova Pro, Titan Multimodal Embeddings, `pgvector`, and `sharp`—stripping EXIF/GPS, catching cropped duplicates, auditing regional XAF prices, and quarantining any photo with a child." |
+| **1:25 – 1:55** | `/verify/[hash]` + `/developers` | Open a verified certificate showing the serrated tactile receipt, QR code, **Local Peer & Supplier Vouches**, and 1-click **Copy HTML Badge**. Jump to `/developers` to generate a scoped `mlg_live_...` API key and show the copyable `POST /api/v1/verifications` `curl` + signed HMAC-SHA256 webhook logs. | "Any WhatsApp bot, event platform, or NGO site plugs straight into `POST /api/v1/verifications` with a scoped workspace key, receives signed HMAC-SHA256 webhooks, and embeds a permanent verified badge." |
+| **1:55 – 2:25** | `/donor` & `/org` | Show `/donor` filtered by Policy Pack, opening the **Fund** modal with `Direct Supplier Payment`, PII-redacted MoMo receipt upload, **7d/14d Proof-Due Clock**, and **Anonymous-by-default** `MLG-XXXX-XXXX` code. Flash `/org` offline PWA queue. | "Donors pay vetted wholesalers directly, stay anonymous by default with private `MLG-XXXX-XXXX` codes, and set proof-due clocks—while field teams can capture proofs even offline on 2G/3G." |
+| **2:25 – 2:45** | `/admin` + Architecture Slide | Show Trust Ops review queue, Peer Vouches manager, and Draw.io Solutions Architecture with **`~$0.01/verification`** cost on Amplify Gen 3 Free Tier. | "One horizontal trust engine on AWS Amplify Gen 3, PostgreSQL 17 `pgvector`, passwordless Better Auth, S3, and Bedrock—costing about one cent per verified proof." |

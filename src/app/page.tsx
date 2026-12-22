@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ShieldCheck,
   Sparkles,
@@ -19,9 +20,16 @@ import {
   UserCircle2,
   Landmark,
   ClipboardPlus,
+  Clock,
+  Globe2,
+  Handshake,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
-import { TrustTierBadge, VouchedByBadge } from "@/components/trust-badges";
+import {
+  PolicyPackBadge,
+  TrustTierBadge,
+  VouchedByBadge,
+} from "@/components/trust-badges";
 import { LedgerCardSkeletonGrid, LoadingBanner } from "@/components/loading-ui";
 import { useApp } from "@/components/providers";
 import { AttestationLookup } from "@/components/attestation-lookup";
@@ -30,21 +38,35 @@ import { SandboxDialog, type SandboxScenario } from "@/components/sandbox-dialog
 import { getCached, isCacheFresh, setCached } from "@/lib/client-cache";
 import { formatUsd, formatXaf } from "@/lib/i18n";
 
+const PublicTrustMap = dynamic(() => import("@/components/public-trust-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[380px] items-center justify-center rounded-2xl border border-border bg-surface text-xs font-semibold text-ink-500 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-400">
+      Loading Public Trust Map…
+    </div>
+  ),
+});
+
 interface LedgerItem {
   proofId: string;
   certificateHash: string;
   verifiedAt: string;
   isDemo: boolean;
+  policyPack?: string;
   organization: {
     id: string;
     slug: string;
     name: string;
     orgType: string;
+    policyPack?: string;
+    geoPrecision?: string;
+    ladderTier?: string;
     regionPublic: string;
     beneficiaryCount: number | null;
     trustTier?: "PILOT" | "VERIFIED" | "TRUSTED_VOUCHER";
     vouchedByOrgId?: string | null;
     vouchedByOrgName?: string | null;
+    peerVouchCount?: number;
   };
   need: {
     id: string;
@@ -69,6 +91,24 @@ interface LedgerItem {
   sanitizedSupplyUrl: string | null;
 }
 
+interface AccountabilityEntry {
+  kind: "OVERDUE" | "FLAGGED" | "NEEDS_REVIEW";
+  id: string;
+  organizationName: string;
+  organizationSlug: string;
+  regionPublic: string;
+  policyPack: string;
+  titleEn: string;
+  titleFr: string;
+  amountXaf: number;
+  overdueDays?: number;
+  dueAt?: string | null;
+  duplicateMaxSimilarity?: number | null;
+  reasonEn: string;
+  reasonFr: string;
+  timestamp: string;
+}
+
 interface LedgerResponse {
   kpis: {
     verifiedDeliveries: number;
@@ -78,20 +118,31 @@ interface LedgerResponse {
     totalVerifiedXaf: number;
     totalVerifiedUsd: number;
   };
+  funnel?: {
+    verified: number;
+    needsReview: number;
+    flagged: number;
+    overdue: number;
+  };
+  accountabilityLog?: AccountabilityEntry[];
   items: LedgerItem[];
 }
 
+type TrustViewTab = "FEED" | "MAP" | "ACCOUNTABILITY";
+
 type FilterTab =
   | "ALL"
+  | "CHILD_SAFEGUARDING_FOOD"
+  | "EVENT_SPONSORSHIP"
+  | "COMMUNITY_MILESTONE"
   | "DOUALA"
-  | "YAOUNDE"
-  | "CHILDRENS_HOME"
-  | "COMMUNITY_KITCHEN";
+  | "YAOUNDE";
 
 export default function PublicLedgerPage() {
   const { lang, t, actor } = useApp();
   const isFr = lang === "fr";
 
+  const [trustView, setTrustView] = useState<TrustViewTab>("FEED");
   const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
   const cacheKey = "ledger:live";
   const [data, setData] = useState<LedgerResponse | null>(() =>
@@ -104,6 +155,41 @@ export default function PublicLedgerPage() {
   const [integrityOpen, setIntegrityOpen] = useState(false);
   const [sandboxScenario, setSandboxScenario] =
     useState<SandboxScenario | null>(null);
+  const [chainChip, setChainChip] = useState<{
+    ok: boolean;
+    totalEvents: number;
+    lastRekorLogIndex: number | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadChainChip() {
+      try {
+        const res = await fetch("/api/v1/ledger/verify?limit=25", {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const d = (await res.json()) as {
+          ok?: boolean;
+          totalEvents?: number;
+          latestAnchor?: { externalLogIndex?: number | null } | null;
+        };
+        if (!cancelled) {
+          setChainChip({
+            ok: Boolean(d.ok),
+            totalEvents: Number(d.totalEvents ?? 0),
+            lastRekorLogIndex: d.latestAnchor?.externalLogIndex ?? null,
+          });
+        }
+      } catch {
+        // Non-blocking status chip
+      }
+    }
+    void loadChainChip();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function openSandbox(scenario: SandboxScenario | null = null) {
     setSandboxScenario(scenario);
@@ -126,12 +212,12 @@ export default function PublicLedgerPage() {
 
       try {
         // Automatic 1x silent retry if Amplify Basic Postgres is waking from cold start
-        let res = await fetch("/api/ledger?includeDemo=false", {
+        let res = await fetch("/api/ledger", {
           cache: "no-store",
         });
         if (!res.ok && res.status >= 500 && !cancelled) {
           await new Promise((r) => setTimeout(r, 1400));
-          res = await fetch("/api/ledger?includeDemo=false", {
+          res = await fetch("/api/ledger", {
             cache: "no-store",
           });
         }
@@ -163,15 +249,27 @@ export default function PublicLedgerPage() {
         i.organization.regionPublic.toLowerCase().includes("yaound")
       );
     }
-    return items.filter((i) => i.organization.orgType === activeTab);
+    return items.filter(
+      (i) => (i.policyPack ?? i.organization.policyPack) === activeTab
+    );
   }, [data, activeTab]);
 
   const tabs: Array<{ id: FilterTab; label: string }> = [
     { id: "ALL", label: t.ledger.tabAll },
+    {
+      id: "CHILD_SAFEGUARDING_FOOD",
+      label: isFr ? "Protection & Vivres" : "Child Safety & Food",
+    },
+    {
+      id: "EVENT_SPONSORSHIP",
+      label: isFr ? "Événements & Sponsors" : "Events & Sponsors",
+    },
+    {
+      id: "COMMUNITY_MILESTONE",
+      label: isFr ? "Projets Communautaires" : "Community Projects",
+    },
     { id: "DOUALA", label: t.ledger.tabDouala },
     { id: "YAOUNDE", label: t.ledger.tabYaounde },
-    { id: "CHILDRENS_HOME", label: t.ledger.tabChildrensHomes },
-    { id: "COMMUNITY_KITCHEN", label: t.ledger.tabKitchens },
   ];
 
   const isOrgStaff = actor?.role === "ORG_STAFF";
@@ -604,6 +702,39 @@ export default function PublicLedgerPage() {
               </p>
             </div>
           </div>
+
+          {/* Transparent Audit Funnel Telemetry */}
+          {!loading && data?.funnel && (
+            <div className="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4 text-xs dark:border-dark-border">
+              <span className="font-semibold text-ink-500 dark:text-zinc-400">
+                {isFr
+                  ? "Entonnoir d'audit transparent :"
+                  : "Transparent Audit Funnel:"}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tabular-mono inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-status-verified dark:bg-emerald-950/50 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3 w-3" />
+                  {data.funnel.verified} {isFr ? "Vérifiés" : "Verified"}
+                </span>
+                <span className="tabular-mono inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-status-review dark:bg-amber-950/50 dark:text-amber-300">
+                  <AlertTriangle className="h-3 w-3" />
+                  {data.funnel.needsReview} {isFr ? "En révision" : "Review"}
+                </span>
+                <span className="tabular-mono inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-semibold text-status-flagged dark:bg-rose-950/50 dark:text-rose-300">
+                  <ShieldAlert className="h-3 w-3" />
+                  {data.funnel.flagged} {isFr ? "Bloqués" : "Blocked / Flagged"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTrustView("ACCOUNTABILITY")}
+                  className="tabular-mono inline-flex items-center gap-1.5 rounded-full bg-surface-sub px-2.5 py-1 font-semibold text-ink-900 hover:bg-rose-50 hover:text-status-flagged dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
+                >
+                  <Clock className="h-3 w-3 text-tangerine" />
+                  {data.funnel.overdue} {isFr ? "En retard" : "Overdue"}
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Public Anonymous Attestation Code Verifier */}
@@ -611,20 +742,46 @@ export default function PublicLedgerPage() {
           <AttestationLookup />
         </section>
 
-        {/* Explore Verified Deliveries */}
+        {/* Public Trust Center: Verified Feed | Public Trust Map | Overdue & Flagged Log | Sandbox */}
         <section className="space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-3xl">
-                {isFr ? "Livraisons vérifiées" : "Explore verified deliveries"}
+                {isFr ? "Centre de Confiance Public" : "Public Trust Center"}
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {chainChip && (
+                <a
+                  href="/api/v1/ledger/verify"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pressable inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100/80 dark:border-emerald-800/60 dark:bg-emerald-950/45 dark:text-emerald-300"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-status-verified" />
+                  <span className="tabular-mono">
+                    {isFr ? "Intégrité chaîne :" : "Chain Integrity:"}{" "}
+                    {chainChip.ok
+                      ? isFr
+                        ? "Vérifiée"
+                        : "Verified"
+                      : isFr
+                        ? "Alerte"
+                        : "Alert"}{" "}
+                    ({chainChip.totalEvents}{" "}
+                    {isFr ? "événements" : "events"}
+                    {chainChip.lastRekorLogIndex !== null
+                      ? ` · Rekor #${chainChip.lastRekorLogIndex}`
+                      : ""}
+                    )
+                  </span>
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => setIntegrityOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-900 shadow-xs transition hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200 cursor-pointer"
+                className="pressable inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-900 shadow-xs transition hover:border-forest-900/40 dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200 cursor-pointer"
               >
                 <ShieldCheck className="h-3.5 w-3.5 text-status-verified" />
                 {isFr
@@ -634,6 +791,156 @@ export default function PublicLedgerPage() {
             </div>
           </div>
 
+          {/* Primary Trust Center Surface Tabs */}
+          <div
+            role="tablist"
+            aria-label="Trust Center Views"
+            className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-surface-sub p-1.5 dark:bg-dark-surface"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={trustView === "FEED"}
+              onClick={() => setTrustView("FEED")}
+              className={`pressable inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                trustView === "FEED"
+                  ? "bg-forest-900 text-white shadow-xs dark:bg-sunburst dark:text-forest-900"
+                  : "text-ink-500 hover:bg-surface hover:text-ink-900 dark:text-zinc-400 dark:hover:bg-dark-canvas dark:hover:text-white"
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {isFr ? "Preuves vérifiées" : "Verified Feed"}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={trustView === "MAP"}
+              onClick={() => setTrustView("MAP")}
+              className={`pressable inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                trustView === "MAP"
+                  ? "bg-forest-900 text-white shadow-xs dark:bg-sunburst dark:text-forest-900"
+                  : "text-ink-500 hover:bg-surface hover:text-ink-900 dark:text-zinc-400 dark:hover:bg-dark-canvas dark:hover:text-white"
+              }`}
+            >
+              <Globe2 className="h-3.5 w-3.5" />
+              {isFr ? "Carte de Confiance" : "Public Trust Map"}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={trustView === "ACCOUNTABILITY"}
+              onClick={() => setTrustView("ACCOUNTABILITY")}
+              className={`pressable inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                trustView === "ACCOUNTABILITY"
+                  ? "bg-forest-900 text-white shadow-xs dark:bg-sunburst dark:text-forest-900"
+                  : "text-ink-500 hover:bg-surface hover:text-ink-900 dark:text-zinc-400 dark:hover:bg-dark-canvas dark:hover:text-white"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              {isFr ? "Retards & Alertes" : "Overdue & Flagged Log"}
+              {(data?.accountabilityLog?.length ?? 0) > 0 && (
+                <span className="tabular-mono rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-status-flagged">
+                  {data?.accountabilityLog?.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSandbox("DUPLICATE_RECEIPT")}
+              className="pressable ml-auto inline-flex items-center gap-1.5 rounded-xl border border-sunburst/60 bg-sunburst-soft px-3.5 py-2 text-xs font-bold text-forest-900 hover:bg-sunburst/60 dark:border-sunburst/30 dark:bg-amber-950/50 dark:text-sunburst cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-tangerine dark:text-sunburst" />
+              {isFr ? "Bac à sable IA (Démo)" : "Fraud & Privacy Sandbox"}
+            </button>
+          </div>
+
+          {trustView === "MAP" ? (
+            <PublicTrustMap />
+          ) : trustView === "ACCOUNTABILITY" ? (
+            <div className="space-y-3">
+              <p className="text-xs text-ink-500 dark:text-zinc-400">
+                {isFr
+                  ? "Transparence complète : chaque financement sans preuve après échéance et chaque reçu dupliqué bloqué apparaît ici (sans photos privées ni PII)."
+                  : "Honest accountability: funded items past their proof-due clock and blocked/flagged submissions appear here automatically — zero raw photos or personal PII."}
+              </p>
+              {(data?.accountabilityLog?.length ?? 0) === 0 ? (
+                <div className="rounded-2xl border border-border bg-surface p-10 text-center dark:border-dark-border dark:bg-dark-surface">
+                  <CheckCircle2 className="mx-auto h-7 w-7 text-status-verified" />
+                  <p className="mt-2 text-sm font-bold text-ink-900 dark:text-white">
+                    {isFr
+                      ? "Aucun retard ni anomalie ouverte"
+                      : "Zero overdue proofs or open anomalies"}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {data?.accountabilityLog?.map((entry) => (
+                    <article
+                      key={`${entry.kind}-${entry.id}`}
+                      className="card-elevated rounded-2xl bg-surface p-5 dark:bg-dark-surface"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            entry.kind === "OVERDUE" || entry.kind === "FLAGGED"
+                              ? "bg-rose-50 text-status-flagged dark:bg-rose-950/50 dark:text-rose-300"
+                              : "bg-amber-50 text-status-review dark:bg-amber-950/50 dark:text-amber-300"
+                          }`}
+                        >
+                          {entry.kind === "OVERDUE" ? (
+                            <Clock className="h-3 w-3" />
+                          ) : (
+                            <ShieldAlert className="h-3 w-3" />
+                          )}
+                          {entry.kind === "OVERDUE"
+                            ? isFr
+                              ? `EN RETARD · +${entry.overdueDays ?? 1}j`
+                              : `UNVERIFIED OVERDUE · +${entry.overdueDays ?? 1}d`
+                            : entry.kind === "FLAGGED"
+                              ? isFr
+                                ? "BLOQUÉ · ANOMALIE"
+                                : "BLOCKED · FLAGGED"
+                              : isFr
+                                ? "EN RÉVISION TRUST OPS"
+                                : "HELD FOR REVIEW"}
+                        </span>
+                        <PolicyPackBadge
+                          policyPack={entry.policyPack}
+                          lang={lang}
+                        />
+                      </div>
+                      <h3 className="mt-2.5 text-sm font-bold text-ink-900 dark:text-white">
+                        {isFr ? entry.titleFr : entry.titleEn}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-ink-500 dark:text-zinc-400">
+                        {entry.organizationSlug ? (
+                          <Link
+                            href={`/organizations/${entry.organizationSlug}`}
+                            className="font-semibold hover:underline"
+                          >
+                            {entry.organizationName}
+                          </Link>
+                        ) : (
+                          entry.organizationName
+                        )}{" "}
+                        · {entry.regionPublic}
+                        {entry.amountXaf > 0
+                          ? ` · ${formatXaf(entry.amountXaf)}`
+                          : ""}
+                      </p>
+                      <p className="mt-2.5 rounded-xl bg-surface-sub p-3 text-xs leading-relaxed text-ink-700 dark:bg-dark-canvas dark:text-zinc-300">
+                        {isFr ? entry.reasonFr : entry.reasonEn}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+          <>
           <div className="flex flex-wrap items-center gap-1 border-b border-border pb-3 dark:border-dark-border">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
@@ -787,18 +1094,33 @@ export default function PublicLedgerPage() {
                         {item.organization.name}
                       </Link>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <PolicyPackBadge
+                          policyPack={
+                            item.policyPack ?? item.organization.policyPack
+                          }
+                          lang={lang}
+                        />
                         <TrustTierBadge
                           tier={item.organization.trustTier}
                           lang={lang}
                         />
-                        {item.organization.vouchedByOrgName && (
+                        {(item.organization.peerVouchCount ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
+                            <Handshake className="h-3 w-3 text-status-verified" />
+                            {item.organization.peerVouchCount}{" "}
+                            {isFr ? "témoin(s)" : "vouch(es)"}
+                          </span>
+                        )}
+                      </div>
+                      {item.organization.vouchedByOrgName && (
+                        <div className="mt-1">
                           <VouchedByBadge
                             voucherOrgName={item.organization.vouchedByOrgName}
                             lang={lang}
                             compact
                           />
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       <h3 className="mt-1 line-clamp-2 text-base font-bold tracking-tight text-ink-900 dark:text-white">
                         {isFr ? item.need.titleFr : item.need.titleEn}
@@ -841,6 +1163,8 @@ export default function PublicLedgerPage() {
                 );
               })}
             </div>
+          )}
+          </>
           )}
         </section>
 
@@ -914,6 +1238,9 @@ export default function PublicLedgerPage() {
             </Link>
             <Link href="/org" className="hover:text-sunburst">
               {isFr ? "Espace Foyer" : "Organization Portal"}
+            </Link>
+            <Link href="/developers" className="hover:text-sunburst">
+              API & Webhooks
             </Link>
             <Link href="/admin" className="hover:text-sunburst">
               Trust Ops

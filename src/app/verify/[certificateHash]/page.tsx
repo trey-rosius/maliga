@@ -15,9 +15,17 @@ import {
   ShieldCheck,
   MapPin,
   ReceiptText,
+  Handshake,
+  Code2,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
-import { TrustTierBadge, VouchedByBadge } from "@/components/trust-badges";
+import { CryptographicProofCard } from "@/components/cryptographic-proof-card";
+import {
+  LadderTierBadge,
+  PolicyPackBadge,
+  TrustTierBadge,
+  VouchedByBadge,
+} from "@/components/trust-badges";
 import { LoadingBanner } from "@/components/loading-ui";
 import { useApp } from "@/components/providers";
 import { getCached, isCacheFresh, setCached } from "@/lib/client-cache";
@@ -29,14 +37,26 @@ interface CertificateData {
   certificateHash: string;
   verifiedAt: string;
   isDemo: boolean;
+  policyPack?: string;
   organization: {
     name: string;
+    slug?: string;
     orgType: string;
+    policyPack?: string;
+    geoPrecision?: string;
+    ladderTier?: string;
     regionPublic: string;
     beneficiaryCount: number | null;
     trustTier?: "PILOT" | "VERIFIED" | "TRUSTED_VOUCHER";
     vouchedByOrgId?: string | null;
     vouchedByOrgName?: string | null;
+    peerVouches?: Array<{
+      id: string;
+      voucher_name: string;
+      voucher_role: string;
+      vouch_note: string;
+      created_at: string;
+    }>;
   };
   need: {
     titleEn: string;
@@ -115,6 +135,7 @@ export default function ProofCertificatePage() {
   const [notFound, setNotFound] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedEmbed, setCopiedEmbed] = useState(false);
   const isFr = lang === "fr";
 
   useEffect(() => {
@@ -278,10 +299,20 @@ export default function ProofCertificatePage() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <StatusPill status={cert.auditStatus} />
                     <StatusPill status={cert.safeguardingStatus} />
+                    <PolicyPackBadge
+                      policyPack={cert.policyPack ?? cert.organization.policyPack}
+                      lang={lang}
+                    />
                     <TrustTierBadge
                       tier={cert.organization.trustTier}
                       lang={lang}
                     />
+                    {cert.organization.ladderTier && (
+                      <LadderTierBadge
+                        tier={cert.organization.ladderTier}
+                        lang={lang}
+                      />
+                    )}
                     {cert.organization.vouchedByOrgName && (
                       <VouchedByBadge
                         voucherOrgName={cert.organization.vouchedByOrgName}
@@ -575,6 +606,77 @@ export default function ProofCertificatePage() {
                   </div>
                 </section>
               )}
+
+            {/* Verified Local Peer & Supplier Vouches */}
+            {cert.organization.peerVouches &&
+              cert.organization.peerVouches.length > 0 && (
+                <section className="rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
+                  <div className="flex items-center gap-2 text-sm font-bold text-ink-900 dark:text-white">
+                    <Handshake className="h-4 w-4 text-status-verified" />
+                    {isFr
+                      ? "Témoins locaux & fournisseurs vérifiés"
+                      : "Verified Local Peer & Supplier Vouches"}
+                  </div>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {cert.organization.peerVouches.map((vouch) => (
+                      <div
+                        key={vouch.id}
+                        className="rounded-xl bg-surface-sub p-3.5 dark:bg-dark-canvas"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-ink-900 dark:text-white">
+                            {vouch.voucher_name}
+                          </span>
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-status-verified dark:bg-emerald-950/50 dark:text-emerald-300">
+                            {vouch.voucher_role.replace("_", " ")}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-500 dark:text-zinc-400">
+                          {vouch.vouch_note}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+            {/* Copyable Embed Badge Snippet (for event pages, sponsor decks, or NGO websites) */}
+            <section className="rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-ink-900 dark:text-white">
+                  <Code2 className="h-4 w-4 text-tangerine" />
+                  {isFr
+                    ? "Intégrer ce certificat vérifié sur votre site"
+                    : "Embed Verified Proof Badge on your website or sponsor deck"}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const origin =
+                      typeof window !== "undefined"
+                        ? window.location.origin
+                        : "https://usemaliga.com";
+                    const snippet = `<a href="${shareUrl}" target="_blank" rel="noopener"><img src="${origin}/api/seal?org=${encodeURIComponent(cert.organization.slug ?? "")}" alt="Verified by Maliga" /></a>`;
+                    void navigator.clipboard.writeText(snippet);
+                    setCopiedEmbed(true);
+                    setTimeout(() => setCopiedEmbed(false), 1800);
+                  }}
+                  className="pressable inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-3 py-1 text-[11px] font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
+                >
+                  <Copy className="h-3 w-3" />
+                  {copiedEmbed
+                    ? isFr
+                      ? "HTML copié"
+                      : "HTML Copied"
+                    : isFr
+                      ? "Copier le badge HTML"
+                      : "Copy HTML Badge"}
+                </button>
+              </div>
+            </section>
+
+            {/* 4-Layer Cryptographic Integrity Proof (Append-Only Hash Chain + Browser Web Crypto Verify + Sigstore Rekor) */}
+            <CryptographicProofCard certificateHash={cert.certificateHash} />
 
             {/* Expandable Technical Audit Record (For Auditors & Judges — tucked cleanly out of donors' way) */}
             <details className="group rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">

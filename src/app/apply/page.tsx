@@ -37,8 +37,16 @@ export default function ApplyOrganizationPage() {
 
   const [orgName, setOrgName] = useState("");
   const [orgType, setOrgType] = useState<
-    "CHILDRENS_HOME" | "COMMUNITY_KITCHEN" | "LOCAL_NGO" | "SCHOOL_PROGRAM"
+    | "CHILDRENS_HOME"
+    | "COMMUNITY_KITCHEN"
+    | "COMMUNITY"
+    | "EVENT_ORGANIZER"
+    | "LOCAL_NGO"
+    | "SCHOOL_PROGRAM"
   >("CHILDRENS_HOME");
+  const [policyPack, setPolicyPack] = useState<
+    "CHILD_SAFEGUARDING_FOOD" | "EVENT_SPONSORSHIP" | "COMMUNITY_MILESTONE"
+  >("CHILD_SAFEGUARDING_FOOD");
   const [regionPublic, setRegionPublic] = useState("Douala, Littoral");
   const [beneficiaryCount, setBeneficiaryCount] = useState("45");
 
@@ -210,6 +218,7 @@ export default function ApplyOrganizationPage() {
         body: JSON.stringify({
           orgName: cleanOrgName,
           orgType,
+          policyPack,
           regionPublic: regionPublic.trim(),
           beneficiaryCount: Number(beneficiaryCount) || 1,
           preferredLang: lang,
@@ -377,7 +386,20 @@ export default function ApplyOrganizationPage() {
                 </label>
                 <select
                   value={orgType}
-                  onChange={(e) => setOrgType(e.target.value as typeof orgType)}
+                  onChange={(e) => {
+                    const next = e.target.value as typeof orgType;
+                    setOrgType(next);
+                    if (next === "EVENT_ORGANIZER") {
+                      setPolicyPack("EVENT_SPONSORSHIP");
+                    } else if (next === "COMMUNITY") {
+                      setPolicyPack("COMMUNITY_MILESTONE");
+                    } else if (
+                      next === "CHILDRENS_HOME" ||
+                      next === "COMMUNITY_KITCHEN"
+                    ) {
+                      setPolicyPack("CHILD_SAFEGUARDING_FOOD");
+                    }
+                  }}
                   className="mt-1 w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm dark:border-dark-border dark:bg-dark-canvas"
                 >
                   <option value="CHILDRENS_HOME">
@@ -386,6 +408,12 @@ export default function ApplyOrganizationPage() {
                   <option value="COMMUNITY_KITCHEN">
                     {isFr ? "Cantine Solidaire" : "Community Kitchen"}
                   </option>
+                  <option value="EVENT_ORGANIZER">
+                    {isFr ? "Organisateur d'Événements / Meetup" : "Community Event / Meetup Organizer"}
+                  </option>
+                  <option value="COMMUNITY">
+                    {isFr ? "Association / Projet Diaspora / Club" : "Community Association / Diaspora Project"}
+                  </option>
                   <option value="SCHOOL_PROGRAM">
                     {isFr ? "Programme Scolaire" : "School Program"}
                   </option>
@@ -393,6 +421,62 @@ export default function ApplyOrganizationPage() {
                     {isFr ? "ONG Locale" : "Local NGO"}
                   </option>
                 </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold">
+                  {isFr
+                    ? "Pack de règles de vérification IA & confidentialité carte"
+                    : "AI Verification Policy Pack & Map Privacy Rule"}
+                </label>
+                <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        id: "CHILD_SAFEGUARDING_FOOD",
+                        titleEn: "Child Safety & Food",
+                        titleFr: "Protection & Vivres",
+                        subEn: "Minor quarantine · XAF price bands · City cluster pin",
+                        subFr: "Quarantaine mineurs · Prix XAF · Zone de ville",
+                      },
+                      {
+                        id: "EVENT_SPONSORSHIP",
+                        titleEn: "Event Sponsorship",
+                        titleFr: "Parrainage Événement",
+                        subEn: "Invoice vs setup photo · Exact venue map pin",
+                        subFr: "Facture vs salle · Lieu exact sur carte",
+                      },
+                      {
+                        id: "COMMUNITY_MILESTONE",
+                        titleEn: "Community Milestone",
+                        titleFr: "Projet Communautaire",
+                        subEn: "Contractor receipts · Progress photos · Neighborhood pin",
+                        subFr: "Factures travaux · Photos jalons · Quartier",
+                      },
+                    ] as const
+                  ).map((pack) => {
+                    const active = policyPack === pack.id;
+                    return (
+                      <button
+                        key={pack.id}
+                        type="button"
+                        onClick={() => setPolicyPack(pack.id)}
+                        className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                          active
+                            ? "border-forest-900 bg-sunburst-soft/60 dark:border-sunburst dark:bg-amber-950/40"
+                            : "border-border bg-canvas hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas"
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-ink-900 dark:text-white">
+                          {isFr ? pack.titleFr : pack.titleEn}
+                        </p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-ink-500 dark:text-zinc-400">
+                          {isFr ? pack.subFr : pack.subEn}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

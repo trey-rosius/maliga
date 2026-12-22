@@ -5,6 +5,7 @@ import {
   getServiceClient,
 } from "@/lib/amplify-server";
 import { generateAttestationCode } from "@/lib/attestation";
+import { safeAppendLedgerEvent } from "@/lib/ledger/chain";
 import { createSanitizedReadUrl } from "@/lib/s3";
 
 const TRANSFER_RECEIPT_KEY_RE =
@@ -13,7 +14,13 @@ const TRANSFER_RECEIPT_KEY_RE =
 const CreatePledgeSchema = z.object({
   needRequestId: z.string().uuid(),
   donorOrgName: z.string().min(2).max(160).optional(),
-  donorType: z.enum(["DIASPORA_GROUP", "CSR", "FOUNDATION", "INDIVIDUAL"]),
+  donorType: z.enum([
+    "DIASPORA_GROUP",
+    "CSR",
+    "FOUNDATION",
+    "SPONSOR",
+    "INDIVIDUAL",
+  ]),
   amountXaf: z.number().int().positive().max(100_000_000),
   paymentRail: z.enum([
     "BANK_TRANSFER",
@@ -21,6 +28,8 @@ const CreatePledgeSchema = z.object({
     "DIRECT_SUPPLIER",
     "CASH_HANDOFF",
   ]),
+  supplierNameOptional: z.string().max(160).nullable().optional(),
+  proofDueDays: z.number().int().min(1).max(60).default(14),
   externalRefId: z.string().max(140).optional(),
   sanitizedPaymentReceiptS3Key: z
     .string()
@@ -62,8 +71,8 @@ export async function GET(request: Request) {
     .select(
       `
       id, need_request_id, donor_user_id, donor_org_name, donor_type,
-      amount_xaf, amount_usd, payment_rail, external_ref_id,
-      is_public_donor, attestation_code, visibility_mode, public_alias,
+      amount_xaf, amount_usd, payment_rail, supplier_name_optional, external_ref_id,
+      proof_due_at, is_public_donor, attestation_code, visibility_mode, public_alias,
       sanitized_payment_receipt_s3_key, payment_receipt_pii_redacted, created_at,
       need_requests(
         id, title_en, title_fr, status, target_amount_xaf, target_amount_usd, estimated_meals,
@@ -128,6 +137,8 @@ export async function POST(request: Request) {
     donorType,
     amountXaf,
     paymentRail,
+    supplierNameOptional,
+    proofDueDays,
     externalRefId,
     sanitizedPaymentReceiptS3Key,
     visibilityMode: rawVisibilityMode,
@@ -186,6 +197,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const proofDueAt = new Date(
+    Date.now() + proofDueDays * 24 * 60 * 60 * 1000
+  ).toISOString();
+
   const { data: pledge, error } = await service
     .from("funding_pledges")
     .insert({
@@ -196,6 +211,8 @@ export async function POST(request: Request) {
       amount_xaf: amountXaf,
       amount_usd: amountUsd,
       payment_rail: paymentRail,
+      supplier_name_optional: supplierNameOptional?.trim() || null,
+      proof_due_at: proofDueAt,
       external_ref_id: resolvedRefId,
       is_public_donor: visibilityMode === "PUBLIC",
       attestation_code: attestationCode,
@@ -217,6 +234,24 @@ export async function POST(request: Request) {
       .update({ status: "FUNDED" })
       .eq("id", needRequestId);
   }
+
+  // Seal non-PII pledge commitment into the append-only cryptographic ledger
+  await safeAppendLedgerEvent({
+    eventType: "PLEDGE_LOGGED",
+    entityType: "FUNDING_PLEDGE",
+    entityId: pledge.id,
+    payload: {
+      needRequestId,
+      attestationCode,
+      donorType,
+      amountXaf,
+      amountUsd,
+      paymentRail,
+      supplierName: supplierNameOptional?.trim() || null,
+      proofDueAt,
+      visibilityMode,
+    },
+  });
 
   return NextResponse.json({ pledge }, { status: 201 });
 }

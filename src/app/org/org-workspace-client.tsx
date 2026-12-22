@@ -37,6 +37,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
+import { PolicyPackBadge } from "@/components/trust-badges";
 import { LoadingBanner } from "@/components/loading-ui";
 import { useApp } from "@/components/providers";
 import { getBrowserBackend } from "@/lib/amplify-browser";
@@ -1126,6 +1127,12 @@ export default function OrgWorkspaceClient({
                     {lang === "fr" ? "Suspendue" : "Suspended"}
                   </span>
                 ) : null}
+                {initialDashboard?.organization?.policy_pack && (
+                  <PolicyPackBadge
+                    policyPack={initialDashboard.organization.policy_pack}
+                    lang={lang}
+                  />
+                )}
               </div>
               <h1 className="mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl">
                 {orgName ?? t.org.title}
