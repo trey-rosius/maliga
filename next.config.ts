@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: "/.well-known/trust-key.pem",
+        destination: "/api/well-known/trust-key",
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

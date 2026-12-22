@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { GET as getTrustKeyPemRoute } from "@/app/.well-known/trust-key.pem/route";
+import { GET as getTrustKeyPemRoute } from "@/app/api/well-known/trust-key/route";
 import { buildRekorHashedRekordPayload } from "@/lib/ledger/anchor";
 import {
   computeLedgerEntryHash,
