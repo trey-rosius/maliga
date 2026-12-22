@@ -589,8 +589,13 @@ export default function AdminTrustOpsPage() {
         ) : tab === "queue" ? (
           <section className="space-y-4">
             {queue.length === 0 ? (
-              <div className="rounded-2xl border border-border bg-surface p-10 text-center text-sm text-ink-500 dark:border-dark-border dark:bg-dark-surface">
-                All clear — no `NEEDS_REVIEW` or `FLAGGED` submissions waiting.
+              <div className="rounded-2xl border border-border bg-surface p-10 text-center dark:border-dark-border dark:bg-dark-surface">
+                <CheckCircle2 className="mx-auto h-6 w-6 text-status-verified" />
+                <p className="mt-2 text-sm font-semibold text-ink-900 dark:text-white">
+                  {lang === "fr"
+                    ? "Tout est à jour — aucune soumission en révision ou signalée."
+                    : "All clear — no submissions awaiting review or flagged."}
+                </p>
               </div>
             ) : (
               queue.map((item) => (

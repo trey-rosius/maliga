@@ -770,7 +770,13 @@ export default function PublicLedgerPage() {
                         ? "Alerte"
                         : "Alert"}{" "}
                     ({chainChip.totalEvents}{" "}
-                    {isFr ? "événements" : "events"}
+                    {isFr
+                      ? chainChip.totalEvents === 1
+                        ? "événement"
+                        : "événements"
+                      : chainChip.totalEvents === 1
+                        ? "event"
+                        : "events"}
                     {chainChip.lastRekorLogIndex !== null
                       ? ` · Rekor #${chainChip.lastRekorLogIndex}`
                       : ""}
