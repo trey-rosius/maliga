@@ -32,8 +32,10 @@ interface AnchorStatusPayload {
 
 export function AdminRekorAnchorPanel({
   getHeaders,
+  refreshNonce = 0,
 }: {
   getHeaders: () => Promise<Record<string, string>>;
+  refreshNonce?: number;
 }) {
   const [status, setStatus] = useState<AnchorStatusPayload | null>(null);
   const [anchoring, setAnchoring] = useState(false);
@@ -64,7 +66,7 @@ export function AdminRekorAnchorPanel({
     return () => {
       cancelled = true;
     };
-  }, [loadStatus]);
+  }, [loadStatus, refreshNonce]);
 
   async function handleAnchorNow() {
     setAnchoring(true);
@@ -119,6 +121,8 @@ export function AdminRekorAnchorPanel({
             </span>{" "}
             unanchored event(s)
             {status?.signingKeyId ? ` · Key: ${status.signingKeyId}` : ""}
+            {(status?.headSeq ?? 0) === 0 &&
+              " · Review a queued proof, log a pledge, or call /api/v1 to seal event #1 with AWS KMS."}
           </p>
         </div>
 

@@ -229,6 +229,8 @@ export default function AdminTrustOpsPage() {
   >({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [anchorRefreshNonce, setAnchorRefreshNonce] = useState(0);
+  const [brokenImgKeys, setBrokenImgKeys] = useState<Record<string, boolean>>({});
   const [dataLoading, setDataLoading] = useState(() => !initialAdminCache);
 
   // New org form
@@ -370,6 +372,7 @@ export default function AdminTrustOpsPage() {
         setStatusMessage(data.error || "Review action failed.");
       } else {
         setStatusMessage(`Proof updated -> ${data.auditStatus}`);
+        setAnchorRefreshNonce((n) => n + 1);
         invalidateCache("admin:");
         invalidateCache("ledger:");
         await loadAll(true);
@@ -539,7 +542,10 @@ export default function AdminTrustOpsPage() {
           </div>
         </section>
 
-        <AdminRekorAnchorPanel getHeaders={authHeaders} />
+        <AdminRekorAnchorPanel
+          getHeaders={authHeaders}
+          refreshNonce={anchorRefreshNonce}
+        />
 
         {statusMessage && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -662,11 +668,18 @@ export default function AdminTrustOpsPage() {
                       <p className="mb-2 text-[11px] font-bold uppercase text-status-flagged">
                         Private Raw Supply (Admin Only · 5m TTL)
                       </p>
-                      {item.media.privateSupplyUrl ? (
+                      {item.media.privateSupplyUrl &&
+                      !brokenImgKeys[`supply-${item.id}`] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.media.privateSupplyUrl}
                           alt="Private raw supply"
+                          onError={() =>
+                            setBrokenImgKeys((prev) => ({
+                              ...prev,
+                              [`supply-${item.id}`]: true,
+                            }))
+                          }
                           className="h-44 w-full rounded-lg object-cover"
                         />
                       ) : (
@@ -679,11 +692,18 @@ export default function AdminTrustOpsPage() {
                       <p className="mb-2 text-[11px] font-bold uppercase text-forest-800 dark:text-emerald-400">
                         Private Raw Receipt (Admin Only · 5m TTL)
                       </p>
-                      {item.media.privateReceiptUrl ? (
+                      {item.media.privateReceiptUrl &&
+                      !brokenImgKeys[`receipt-${item.id}`] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.media.privateReceiptUrl}
                           alt="Private raw receipt"
+                          onError={() =>
+                            setBrokenImgKeys((prev) => ({
+                              ...prev,
+                              [`receipt-${item.id}`]: true,
+                            }))
+                          }
                           className="h-44 w-full rounded-lg object-cover"
                         />
                       ) : (

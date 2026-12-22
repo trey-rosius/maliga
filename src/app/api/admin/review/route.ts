@@ -209,25 +209,26 @@ export async function POST(request: Request) {
         triggerProofId: existing.id,
         actorUserId: actor.userId,
       });
-
-      await safeAppendLedgerEvent({
-        eventType: "ADMIN_OVERRIDE",
-        entityType: "DELIVERY_PROOF",
-        entityId: existing.id,
-        certificateHash,
-        payload: {
-          decision: "APPROVE",
-          newAuditStatus: "VERIFIED",
-          organizationId: existing.organization_id,
-          needRequestId: existing.need_request_id,
-          safeguardingStatus: existing.safeguarding_status,
-          sanitizedSupplyS3Key: safeSupplyKey,
-          certificateHash,
-          rationale: reviewedNotes,
-          verifiedAt: nowIso,
-        },
-      });
     }
+
+    await safeAppendLedgerEvent({
+      eventType: "ADMIN_OVERRIDE",
+      entityType: "DELIVERY_PROOF",
+      entityId: existing.id,
+      certificateHash,
+      payload: {
+        decision: "APPROVE",
+        newAuditStatus: "VERIFIED",
+        organizationId: existing.organization_id,
+        needRequestId: existing.need_request_id,
+        safeguardingStatus: existing.safeguarding_status,
+        sanitizedSupplyS3Key: safeSupplyKey,
+        certificateHash,
+        rationale: reviewedNotes,
+        verifiedAt: nowIso,
+        isDemo: existing.is_demo,
+      },
+    });
 
     return NextResponse.json({
       proofId: existing.id,
@@ -270,21 +271,20 @@ export async function POST(request: Request) {
         })
       : { downgraded: false };
 
-    if (!existing.is_demo) {
-      await safeAppendLedgerEvent({
-        eventType: "ADMIN_OVERRIDE",
-        entityType: "DELIVERY_PROOF",
-        entityId: existing.id,
-        payload: {
-          decision: "REJECT",
-          newAuditStatus: "FLAGGED",
-          organizationId: existing.organization_id,
-          needRequestId: existing.need_request_id,
-          rationale: reviewedNotes,
-          reputationStakingDowngraded: reputationStaking.downgraded,
-        },
-      });
-    }
+    await safeAppendLedgerEvent({
+      eventType: "ADMIN_OVERRIDE",
+      entityType: "DELIVERY_PROOF",
+      entityId: existing.id,
+      payload: {
+        decision: "REJECT",
+        newAuditStatus: "FLAGGED",
+        organizationId: existing.organization_id,
+        needRequestId: existing.need_request_id,
+        rationale: reviewedNotes,
+        reputationStakingDowngraded: reputationStaking.downgraded,
+        isDemo: existing.is_demo,
+      },
+    });
 
     return NextResponse.json({
       proofId: existing.id,
@@ -319,20 +319,21 @@ export async function POST(request: Request) {
       .from("need_requests")
       .update({ status: "FUNDED" })
       .eq("id", existing.need_request_id);
-
-    await safeAppendLedgerEvent({
-      eventType: "ADMIN_OVERRIDE",
-      entityType: "DELIVERY_PROOF",
-      entityId: existing.id,
-      payload: {
-        decision: "REQUEST_REUPLOAD",
-        newAuditStatus: "NEEDS_REVIEW",
-        organizationId: existing.organization_id,
-        needRequestId: existing.need_request_id,
-        rationale: reviewedNotes,
-      },
-    });
   }
+
+  await safeAppendLedgerEvent({
+    eventType: "ADMIN_OVERRIDE",
+    entityType: "DELIVERY_PROOF",
+    entityId: existing.id,
+    payload: {
+      decision: "REQUEST_REUPLOAD",
+      newAuditStatus: "NEEDS_REVIEW",
+      organizationId: existing.organization_id,
+      needRequestId: existing.need_request_id,
+      rationale: reviewedNotes,
+      isDemo: existing.is_demo,
+    },
+  });
 
   return NextResponse.json({
     proofId: existing.id,
