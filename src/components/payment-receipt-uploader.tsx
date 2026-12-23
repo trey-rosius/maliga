@@ -186,8 +186,8 @@ export function PaymentReceiptUploader({
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
             <span>
               {isFr
-                ? `Données personnelles effacées (${value.redactedRegionsCount} zone(s) masquée(s) · EXIF supprimé)`
-                : `Personal details scrubbed (${value.redactedRegionsCount} field(s) redacted · original discarded)`}
+                ? `Données personnelles effacées (${value.redactedRegionsCount} zone(s) masquée(s))`
+                : `Personal details hidden (${value.redactedRegionsCount} area(s) masked · original discarded)`}
             </span>
           </div>
         </div>

@@ -6,7 +6,6 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Building2,
   CalendarCheck2,
   CheckCircle2,
   Copy,
@@ -497,24 +496,22 @@ export default function OrganizationProfilePage() {
                       label={
                         data.organization.vetting_status === "VERIFIED"
                           ? isFr
-                            ? "ORGANISATION VÉRIFIÉE"
-                            : "TRUST OPS VETTED"
-                          : data.organization.vetting_status
+                            ? "Partenaire vérifié"
+                            : "Verified Partner"
+                          : isFr
+                            ? "En cours de vérification"
+                            : "Being Reviewed"
                       }
                     />
                     <TrustTierBadge
                       tier={data.organization.trust_tier}
                       lang={lang}
                     />
-                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-sub px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-600 dark:bg-dark-canvas dark:text-zinc-300">
-                      <Building2 className="h-3 w-3" />
-                      {data.organization.org_type.replaceAll("_", " ")}
-                    </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                       <ShieldCheck className="h-3 w-3" />
                       {isFr
-                        ? "Protection des mineurs active"
-                        : "Child-Safeguarding Protected"}
+                        ? "Protection des enfants active"
+                        : "Child-safe privacy"}
                     </span>
                   </div>
 
@@ -557,16 +554,14 @@ export default function OrganizationProfilePage() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   {canFund ? (
                     <button
-                      type="button"
-                      onClick={() => openPledgeModal()}
-                      disabled={allModalNeeds.length === 0}
-                      className="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
-                    >
-                      <HeartHandshake className="h-4 w-4" />
-                      {isFr
-                        ? "Financer cette organisation"
-                        : "Fund This Organization"}
-                    </button>
+                  type="button"
+                  onClick={() => openPledgeModal()}
+                  disabled={allModalNeeds.length === 0}
+                  className="inline-flex items-center gap-2 rounded-full bg-forest-900 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-forest-950 disabled:opacity-50 cursor-pointer"
+                >
+                  <HeartHandshake className="h-4 w-4" />
+                  {isFr ? "Soutenir ce partenaire" : "Support This Partner"}
+                </button>
                   ) : isOwnOrg ? (
                     <Link
                       href="/org?tab=need"
@@ -1292,13 +1287,15 @@ export default function OrganizationProfilePage() {
           <div>
             <h1 id={dialogTitleId} className="text-sm font-bold">
               {data
-                ? `${isFr ? "Financer" : "Fund"} ${data.organization.name}`
+                ? `${isFr ? "Soutenir" : "Support"} ${data.organization.name}`
                 : t.donor.logPledge}
             </h1>
             {data && (
               <p className="text-[11px] text-zinc-400">
-                {data.organization.region_public} · 100% Direct Non-Custodial
-                Transfer
+                {data.organization.region_public} ·{" "}
+                {isFr
+                  ? "100 % envoyé directement · 0 % frais"
+                  : "100% sent directly · 0% fees"}
               </p>
             )}
           </div>
@@ -1383,10 +1380,18 @@ export default function OrganizationProfilePage() {
                 }
                 className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-canvas"
               >
-                <option value="MOBILE_MONEY">Mobile Money (MTN/Orange)</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="DIRECT_SUPPLIER">Direct Supplier Payment</option>
-                <option value="CASH_HANDOFF">Receipted Cash Handoff</option>
+                <option value="DIRECT_SUPPLIER">
+                  {t.paymentRails.DIRECT_SUPPLIER}
+                </option>
+                <option value="MOBILE_MONEY">
+                  {t.paymentRails.MOBILE_MONEY}
+                </option>
+                <option value="BANK_TRANSFER">
+                  {t.paymentRails.BANK_TRANSFER}
+                </option>
+                <option value="CASH_HANDOFF">
+                  {t.paymentRails.CASH_HANDOFF}
+                </option>
               </select>
             </div>
           </div>
@@ -1521,8 +1526,8 @@ export default function OrganizationProfilePage() {
             )}
             <p className="text-[11px] leading-relaxed text-ink-500 dark:text-zinc-400">
               {isFr
-                ? "Aucune donnée personnelle n'est scellée dans le registre SHA-256. Un code MLG-XXXX-XXXX privé est généré pour vérifier la livraison à tout moment."
-                : "Zero donor PII is written into the SHA-256 ledger. You'll receive a private MLG-XXXX-XXXX code to verify receipts & delivery publicly anytime."}
+                ? "Votre nom, votre e-mail et votre référence restent privés. Un code MLG-XXXX-XXXX privé est généré pour suivre votre livraison à tout moment."
+                : "Your name, email, and reference stay strictly private. You will get a private MLG-XXXX-XXXX code to check the delivery receipt anytime."}
             </p>
           </div>
 

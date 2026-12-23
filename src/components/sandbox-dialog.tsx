@@ -79,37 +79,39 @@ const SCENARIO_TABS: Array<{
 }> = [
   {
     id: "SIMULATE_DOLLAR_PLATE",
-    labelEn: "$1 Meal Verified",
-    labelFr: "Repas 1 $ Vérifié",
+    labelEn: "Verified Delivery",
+    labelFr: "Livraison vérifiée",
     icon: Utensils,
   },
   {
     id: "INFLATED_RECEIPT",
-    labelEn: "Inflated Receipt",
-    labelFr: "Reçu Gonflé",
+    labelEn: "Unusual Price",
+    labelFr: "Prix inhabituel",
     icon: AlertTriangle,
   },
   {
     id: "DUPLICATE_RECEIPT",
-    labelEn: "Duplicate Blocked",
-    labelFr: "Doublon Bloqué",
+    labelEn: "Reused Receipt",
+    labelFr: "Reçu réutilisé",
     icon: ReceiptText,
   },
   {
     id: "MINOR_QUARANTINE",
-    labelEn: "Child Privacy Guard",
-    labelFr: "Protection Enfant",
+    labelEn: "Child Privacy",
+    labelFr: "Protection enfant",
     icon: Lock,
   },
   {
     id: "FACE_BLUR",
-    labelEn: "Face Blur + PII",
-    labelFr: "Floutage + PII",
+    labelEn: "Face & Phone Mask",
+    labelFr: "Visage & téléphone",
     icon: ShieldAlert,
   },
 ];
 
-function normalizeTabScenario(s: SandboxScenario | null | undefined): SandboxScenario {
+function normalizeTabScenario(
+  s: SandboxScenario | null | undefined
+): SandboxScenario {
   if (!s || s === "CLEAN_DELIVERY") return "SIMULATE_DOLLAR_PLATE";
   if (s === "PRICE_ANOMALY") return "INFLATED_RECEIPT";
   if (s === "DUPLICATE_FRAUD") return "DUPLICATE_RECEIPT";
@@ -125,7 +127,7 @@ export function SandboxDialog({
   initialScenario?: SandboxScenario | null;
   onClose: () => void;
 }) {
-  const { lang } = useApp();
+  const { lang, t } = useApp();
   const isFr = lang === "fr";
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -151,7 +153,7 @@ export function SandboxDialog({
       const data = (await res.json()) as SandboxResult;
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Simulation failed.");
+      setError(err instanceof Error ? err.message : "Test could not run.");
     } finally {
       setRunning(false);
     }
@@ -184,19 +186,22 @@ export function SandboxDialog({
       {/* Clean Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between bg-receipt-bg px-5 py-4 text-white">
         <div>
-          <h1 id={titleId} className="text-sm font-bold tracking-tight sm:text-base">
-            {isFr ? "Démo interactive de vérification" : "Interactive Verification Demo"}
+          <h1
+            id={titleId}
+            className="text-sm font-bold tracking-tight sm:text-base"
+          >
+            {isFr ? "Tester une vérification" : "Try a live check"}
           </h1>
           <p className="mt-0.5 text-xs text-amber-100/70">
             {isFr
-              ? "Choisissez un scénario pour voir comment Maliga audite les reçus et bloque la fraude."
-              : "Pick a scenario to see how Maliga audits receipts, protects privacy, and blocks fraud."}
+              ? "Voyez comment Maliga vérifie les reçus, repère les prix anormaux et protège la vie privée."
+              : "See how Maliga checks receipts, catches reused photos, and protects privacy."}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close demo"
+          aria-label="Close test"
           className="pressable rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sunburst cursor-pointer"
         >
           <X className="h-4.5 w-4.5" />
@@ -204,10 +209,10 @@ export function SandboxDialog({
       </div>
 
       <div className="space-y-4 p-5">
-        {/* Single Clean Scenario Switcher (Clear Active State, Zero Rainbow Clutter) */}
+        {/* Clean Scenario Switcher */}
         <div
           role="tablist"
-          aria-label={isFr ? "Scénarios de test" : "Demo Scenarios"}
+          aria-label={isFr ? "Exemples" : "Test Examples"}
           className="flex flex-wrap gap-1.5 rounded-2xl bg-surface-sub p-1.5 dark:bg-dark-canvas"
         >
           {SCENARIO_TABS.map((tab) => {
@@ -242,11 +247,7 @@ export function SandboxDialog({
         {running && (
           <div className="flex items-center justify-center gap-2.5 rounded-2xl bg-surface-sub/60 py-14 text-xs font-semibold text-ink-500 dark:bg-dark-canvas dark:text-zinc-300">
             <Loader2 className="h-4 w-4 animate-spin text-tangerine" />
-            <span>
-              {isFr
-                ? "Exécution du pipeline d'audit et de protection…"
-                : "Running real EXIF strip, redaction, and price-band audit…"}
-            </span>
+            <span>{t.ledger.sandboxRunning}</span>
           </div>
         )}
 
@@ -259,7 +260,7 @@ export function SandboxDialog({
         {/* Focused, Scannable Result Stage */}
         {result && !running && (
           <div className="space-y-4">
-            {/* 1. Clear Outcome Banner */}
+            {/* 1. Plain Outcome Banner */}
             <div
               className={`rounded-2xl p-4 ring-1 ring-inset ${
                 isBlocked
@@ -285,44 +286,61 @@ export function SandboxDialog({
                   <span className="text-sm font-bold text-ink-900 dark:text-white">
                     {isBlocked
                       ? isFr
-                        ? "Bloqué — Reçu déjà utilisé"
-                        : "Blocked — Duplicate Receipt Caught"
+                        ? "En attente de contrôle — Ce reçu a déjà été utilisé"
+                        : "Paused for check — This receipt was used before"
                       : isQuarantined
                         ? isFr
-                          ? "Photo bloquée — Mineur protégé"
-                          : "Photo Withheld — Child Privacy Protected"
+                          ? "Photo masquée — Protection des enfants active"
+                          : "Photo hidden — Child privacy protected"
                         : variance
                           ? isFr
-                            ? "En attente — Écart de prix détecté"
-                            : "Held for Review — Price Variance Notice"
+                            ? "En cours de vérification — Prix plus élevé que d'habitude"
+                            : "Being double-checked — Price higher than usual"
                           : isFr
-                            ? "Vérifié — Certificat émis"
-                            : "Verified — Proof Sealed"}
+                            ? "Vérifié — Reçu prêt à être partagé"
+                            : "Verified — Delivery receipt ready"}
                   </span>
                 </div>
                 <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[10px] font-semibold text-ink-500 ring-1 ring-inset ring-forest-900/10 dark:bg-dark-surface dark:text-zinc-400 dark:ring-white/10">
-                  {isFr ? "Simulation isolée" : "Demo simulation"}
+                  {isFr ? "Exemple démo" : "Sample test"}
                 </span>
               </div>
 
               <p className="mt-2 text-xs leading-relaxed text-ink-600 dark:text-zinc-300">
-                {isFr ? result.gate5.reasoningFr : result.gate5.reasoningEn}
+                {isBlocked
+                  ? isFr
+                    ? "Maliga a repéré que cette photo de reçu correspond à une livraison précédente et l'a bloquée automatiquement."
+                    : "Maliga noticed this receipt photo matches an earlier delivery and paused it automatically."
+                  : isQuarantined
+                    ? isFr
+                      ? "Un enfant a été détecté sur la photo. Elle n'est jamais publiée, seul le reçu vérifié reste visible."
+                      : "A child was detected in the photo. It is kept private automatically so only the verified receipt is shown."
+                    : variance
+                      ? isFr
+                        ? "Le prix unitaire dépasse les tarifs habituels du marché local. Notre équipe vérifie le reçu avant de le valider."
+                        : "The unit price is higher than usual local market prices, so our team is double-checking the receipt."
+                      : isFr
+                        ? "Photo originale, reçu conforme aux articles livrés, prix normal du marché et données personnelles masquées."
+                        : "Original photo, receipt matches the delivered items, fair local market price, and personal details hidden."}
               </p>
 
-              {/* Focused Price-Band Breakdown (only when Inflated Receipt fires) */}
+              {/* Focused Price Breakdown */}
               {variance && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 text-xs ring-1 ring-inset ring-amber-300/70 dark:bg-dark-surface dark:ring-amber-800">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-                      PRICE_VARIANCE_ALERT · {variance.region}
+                      {isFr ? "Écart de prix local" : "Local Price Notice"} ·{" "}
+                      {variance.region}
                     </span>
                     <p className="mt-0.5 font-semibold text-ink-900 dark:text-white">
                       {variance.item} →{" "}
                       <span className="tabular-mono">
-                        {variance.submitted_unit_price_xaf} XAF/{variance.standard_unit}
+                        {variance.submitted_unit_price_xaf} XAF/
+                        {variance.standard_unit}
                       </span>{" "}
                       <span className="font-normal text-ink-500">
-                        (max {variance.band_max_xaf} XAF/{variance.standard_unit})
+                        ({isFr ? "habituel max" : "typical max"}{" "}
+                        {variance.band_max_xaf} XAF/{variance.standard_unit})
                       </span>
                     </p>
                   </div>
@@ -333,14 +351,14 @@ export function SandboxDialog({
               )}
             </div>
 
-            {/* 2. Real Visual Proof Output (Immediately Visible Above the Fold) */}
+            {/* 2. Real Visual Proof Output */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-forest-900/10 dark:bg-dark-canvas dark:ring-white/10">
                 {result.gate3.sanitizedSupplyPreviewDataUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={result.gate3.sanitizedSupplyPreviewDataUrl}
-                    alt="Sanitized supply output"
+                    alt="Checked supply photo"
                     className="h-40 w-full object-cover"
                   />
                 ) : (
@@ -348,32 +366,32 @@ export function SandboxDialog({
                     <Lock className="h-6 w-6 text-status-safeguarding" />
                     <p className="mt-2 text-xs font-bold text-status-safeguarding">
                       {isFr
-                        ? "Image bloquée (mineur détecté)"
-                        : "Supply photo withheld (minor detected)"}
+                        ? "Photo masquée par sécurité"
+                        : "Photo hidden for child safety"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink-500 dark:text-zinc-400">
                       {isFr
-                        ? "Jamais publiée sur le registre public"
-                        : "Never published to the public ledger"}
+                        ? "Jamais montrée au public"
+                        : "Never shown publicly"}
                     </p>
                   </div>
                 )}
                 <div className="flex items-center justify-between px-3 py-2 text-[11px] text-ink-500 dark:text-zinc-400">
                   <span className="font-semibold text-ink-900 dark:text-zinc-200">
-                    {isFr ? "Photo fournitures" : "Supply Photo"}
+                    {isFr ? "Photo des articles" : "Supply Photo"}
                   </span>
                   <span>
                     {result.safeguardingStatus === "REDACTED_FACES"
                       ? isFr
-                        ? "Visage flouté · GPS retiré"
-                        : "Face blurred · GPS stripped"
+                        ? "Visages masqués"
+                        : "Faces blurred"
                       : isQuarantined
                         ? isFr
-                          ? "Quarantaine active"
-                          : "Quarantined"
+                          ? "Gardée privée"
+                          : "Kept private"
                         : isFr
-                          ? "GPS retiré · 0 visage"
-                          : "GPS stripped · 0 faces"}
+                          ? "Lieu & visages masqués"
+                          : "Location & faces hidden"}
                   </span>
                 </div>
               </div>
@@ -382,66 +400,70 @@ export function SandboxDialog({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={result.gate3.sanitizedReceiptPreviewDataUrl}
-                  alt="Redacted receipt output"
+                  alt="Checked receipt photo"
                   className="h-40 w-full object-cover"
                 />
                 <div className="flex items-center justify-between px-3 py-2 text-[11px] text-ink-500 dark:text-zinc-400">
                   <span className="font-semibold text-ink-900 dark:text-zinc-200">
-                    {isFr ? "Reçu anonymisé" : "Redacted Receipt"}
+                    {isFr ? "Photo du reçu" : "Checked Receipt"}
                   </span>
                   <span>
                     {isFr
                       ? "Téléphone & nom masqués"
-                      : "Phone & cashier redacted"}
+                      : "Phone & name hidden"}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* 3. Compact 4-Check Verification Strip (No Duplicate Telemetry Cards) */}
+            {/* 3. Plain 4-Check Strip */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 {
-                  label: isFr ? "Calcul & date" : "Math & Date",
+                  label: isFr ? "Calcul du reçu" : "Receipt Math",
                   ok: result.auditReport?.layer1_math_forensic.passed ?? true,
                   value: result.auditReport?.layer1_math_forensic.passed
                     ? isFr
                       ? "Exact"
                       : "Exact"
-                    : "Mismatch",
+                    : isFr
+                      ? "À vérifier"
+                      : "Check needed",
                 },
                 {
-                  label: isFr ? "Anti-doublon" : "Uniqueness",
+                  label: isFr ? "Photo originale" : "Original Photo",
                   ok: !result.gate2.flaggedAsDuplicate,
                   value: result.gate2.flaggedAsDuplicate
-                    ? `${Math.round(result.gate2.duplicateMaxSimilarity * 100)}% match`
+                    ? isFr
+                      ? "Déjà vue"
+                      : "Used before"
                     : isFr
-                      ? "Unique"
-                      : "Unique",
+                      ? "Originale"
+                      : "Original",
                 },
                 {
-                  label: isFr ? "Prix locaux" : "Local Prices",
+                  label: isFr ? "Prix du marché" : "Market Price",
                   ok: !variance,
                   value: variance
                     ? `+${variance.variance_pct}%`
                     : isFr
-                      ? "Conforme"
-                      : "In band",
+                      ? "Normal"
+                      : "Fair price",
                 },
                 {
-                  label: isFr ? "Vie privée" : "Privacy",
+                  label: isFr ? "Sécurité" : "Privacy",
                   ok: !isQuarantined,
                   value: isQuarantined
                     ? isFr
-                      ? "Quarantaine"
-                      : "Quarantined"
+                      ? "Masquée"
+                      : "Hidden"
                     : result.safeguardingStatus === "REDACTED_FACES"
                       ? isFr
                         ? "Flouté"
                         : "Blurred"
                       : isFr
                         ? "Protégé"
-                        : "Clean",
+                        : "Protected",
                 },
               ].map((check) => (
                 <div
@@ -473,26 +495,26 @@ export function SandboxDialog({
               ))}
             </div>
 
-            {/* 4. Certificate CTA + Optional Collapsed Technical Audit Details */}
+            {/* 4. Receipt CTA + Collapsed Technical Proof Drawer */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <details className="group flex-1 text-xs text-ink-500 dark:text-zinc-400">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold hover:text-ink-900 dark:hover:text-white">
                   <ChevronDown className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-180" />
-                  {isFr
-                    ? "Voir les détails techniques (EXIF, SHA-256, score IA)"
-                    : "Technical audit details (EXIF, SHA-256, AI score)"}
+                  {t.cert.technicalDrawerTitle}
                 </summary>
                 <div className="mt-2.5 space-y-1.5 rounded-xl bg-surface-sub/70 p-3 text-[11px] dark:bg-dark-canvas">
+                  <p>{isFr ? result.gate5.reasoningFr : result.gate5.reasoningEn}</p>
                   <p>
-                    EXIF before: <strong>{String(result.gate1.rawExifPresentBefore)}</strong> → after sharp:{" "}
-                    <strong>{String(result.gate1.exifPresentAfter)}</strong> ·{" "}
-                    pgvector max:{" "}
+                    EXIF stripped:{" "}
+                    <strong>{String(result.gate1.exifStripped)}</strong> ·
+                    Similarity:{" "}
                     <strong className="tabular-mono">
                       {(result.gate2.duplicateMaxSimilarity * 100).toFixed(1)}%
                     </strong>
                     {result.auditReport && (
                       <>
-                        {" "}· 4-Layer Score:{" "}
+                        {" "}
+                        · Score:{" "}
                         <strong className="tabular-mono">
                           {result.auditReport.overall_confidence_score}/100
                         </strong>
@@ -500,11 +522,11 @@ export function SandboxDialog({
                     )}
                   </p>
                   <p className="tabular-mono break-all text-[10px] opacity-80">
-                    Supply SHA-256: {result.gate1.supplySha256}
+                    Supply digest: {result.gate1.supplySha256}
                   </p>
                   {result.gate5.certificateHash && (
                     <p className="tabular-mono break-all text-[10px] opacity-80">
-                      Certificate SHA-256: {result.gate5.certificateHash}
+                      Certificate digest: {result.gate5.certificateHash}
                     </p>
                   )}
                 </div>
@@ -516,7 +538,7 @@ export function SandboxDialog({
                   onClick={onClose}
                   className="pressable inline-flex shrink-0 items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-xs font-bold text-white hover:bg-forest-950"
                 >
-                  {isFr ? "Ouvrir le certificat" : "Open Live Certificate"}
+                  {t.ledger.viewCertificate}
                   <ArrowUpRight className="h-3.5 w-3.5 text-sunburst" />
                 </Link>
               )}

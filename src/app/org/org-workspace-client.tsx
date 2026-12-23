@@ -732,7 +732,7 @@ export default function OrgWorkspaceClient({
       }
 
       try {
-        const res = await uploadAndVerifySingle({
+        await uploadAndVerifySingle({
           needRequestId: selectedNeedId,
           supplyBlob: compressedSupply.blob,
           supplyType: compressedSupply.contentType,
@@ -749,8 +749,8 @@ export default function OrgWorkspaceClient({
           type: "success",
           message:
             lang === "fr"
-              ? `Audit terminé : ${res.auditStatus} (${res.safeguardingStatus}).`
-              : `5-Gate audit complete: ${res.auditStatus} (${res.safeguardingStatus}).`,
+              ? "Preuve envoyée et vérifiée !"
+              : "Proof sent and checked!",
         });
       } catch (uploadErr) {
         if (!navigator.onLine) {
@@ -857,8 +857,8 @@ export default function OrgWorkspaceClient({
         type: "success",
         message:
           lang === "fr"
-            ? "Photo de la zone ajoutée (métadonnées GPS supprimées et confidentialité vérifiée)."
-            : "Area photo attached (GPS metadata stripped and privacy checked).",
+            ? "Photo ajoutée (données de lieu retirées et confidentialité vérifiée)."
+            : "Area photo attached (location details removed and privacy checked).",
       });
     } finally {
       setUploadingAreaPhoto(false);
@@ -997,8 +997,8 @@ export default function OrgWorkspaceClient({
         type: "success",
         message:
           lang === "fr"
-            ? "Coordonnées Mobile Money & Bancaires enregistrées (visibles uniquement aux donateurs connectés après validation)."
-            : "Mobile Money & Banking payout details saved (visible only to signed-in donors once verified).",
+            ? "Coordonnées Mobile Money et bancaires enregistrées (visibles uniquement aux donateurs connectés après validation)."
+            : "Mobile Money & bank details saved (visible only to signed-in donors once approved).",
       });
     } finally {
       setSavingPayout(false);
@@ -1720,8 +1720,8 @@ export default function OrgWorkspaceClient({
                       />
                       <p className="mt-1 text-[11px] text-ink-500 dark:text-zinc-400">
                         {lang === "fr"
-                          ? "Stocké de manière privée dans S3 (private/vetting/) pour vérification Trust Ops uniquement."
-                          : "Stored privately in S3 (private/vetting/) for Trust Ops review only. Bedrock auto-extracts the registration number if left blank."}
+                          ? "Gardé strictement privé — utilisé uniquement par notre équipe pour vérifier votre organisation."
+                          : "Kept strictly private — used only by our team to verify your organization."}
                       </p>
                     </div>
                   </div>
@@ -1753,13 +1753,13 @@ export default function OrgWorkspaceClient({
                 <div>
                   <h2 className="text-sm font-bold text-ink-900 dark:text-white">
                     {lang === "fr"
-                      ? "Coordonnées Mobile Money & Bancaires (Transferts Directs)"
-                      : "Mobile Money & Banking Details (Direct Non-Custodial Transfers)"}
+                      ? "Coordonnées Mobile Money & Bancaires"
+                      : "Mobile Money & Bank Account Details"}
                   </h2>
                   <p className="mt-1 text-xs text-ink-500 dark:text-zinc-400">
                     {lang === "fr"
-                      ? "Protégé par PostgreSQL RLS : jamais visible au public non connecté. Affiché uniquement aux donateurs connectés souhaitant financer votre structure."
-                      : "Protected by PostgreSQL RLS: never exposed to anonymous visitors. Shown only to authenticated donors inside the Fund Organization modal."}
+                      ? "Gardées privées : jamais affichées au public. Visibles uniquement aux donateurs connectés qui souhaitent vous aider."
+                      : "Kept private: never shown to the public. Shown only to signed-in donors who want to send support directly."}
                   </p>
                 </div>
 
@@ -2345,7 +2345,7 @@ export default function OrgWorkspaceClient({
               </div>
             ) : (
               <>
-                {/* Pending IndexedDB Offline Queue Banner */}
+                {/* Pending Offline Queue Banner */}
                 {queued.length > 0 && (
                   <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
                     <div className="flex items-center justify-between gap-3">
@@ -2356,8 +2356,9 @@ export default function OrgWorkspaceClient({
                             {t.org.queuedBadge} ({queued.length})
                           </p>
                           <p className="text-[11px] text-ink-500 dark:text-zinc-400">
-                            Stored in IndexedDB · auto-flushes when connectivity
-                            returns
+                            {lang === "fr"
+                              ? "Vos photos restent en sécurité sur ce téléphone jusqu'au retour de la connexion."
+                              : "Your photos stay safely on this phone until internet returns."}
                           </p>
                         </div>
                       </div>
@@ -2414,7 +2415,7 @@ export default function OrgWorkspaceClient({
                       {needs.map((n) => (
                         <option key={n.id} value={n.id}>
                           {lang === "fr" ? n.title_fr : n.title_en} ·{" "}
-                          {formatXaf(n.target_amount_xaf)} ({n.status})
+                          {formatXaf(n.target_amount_xaf)}
                         </option>
                       ))}
                     </select>
@@ -2427,7 +2428,11 @@ export default function OrgWorkspaceClient({
                         {t.org.step2}
                       </span>
                       <span className="text-[11px] text-ink-500 dark:text-zinc-400">
-                        {supplyFile ? supplyFile.name : "JPEG / PNG / WebP"}
+                        {supplyFile
+                          ? supplyFile.name
+                          : lang === "fr"
+                            ? "Évitez de montrer le visage des enfants"
+                            : "Please avoid showing children's faces"}
                       </span>
                       <input
                         type="file"
@@ -2449,7 +2454,9 @@ export default function OrgWorkspaceClient({
                       <span className="text-[11px] text-ink-500 dark:text-zinc-400">
                         {receiptFile
                           ? receiptFile.name
-                          : "Printed or handwritten"}
+                          : lang === "fr"
+                            ? "Reçu imprimé ou manuscrit"
+                            : "Printed or handwritten receipt"}
                       </span>
                       <input
                         type="file"
@@ -2512,7 +2519,8 @@ export default function OrgWorkspaceClient({
                     </p>
                     {p.reviewed_notes && (
                       <p className="mt-1.5 rounded-lg bg-surface-sub px-3 py-1.5 text-[11px] font-medium text-ink-900 dark:bg-dark-canvas dark:text-zinc-300">
-                        Trust Ops: {p.reviewed_notes}
+                        {lang === "fr" ? "Note de l'équipe : " : "Team note: "}
+                        {p.reviewed_notes}
                       </p>
                     )}
                     {p.certificate_hash && (

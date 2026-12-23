@@ -17,7 +17,6 @@ import { useApp } from "@/components/providers";
 import {
   LadderTierBadge,
   PolicyPackBadge,
-  TrustTierBadge,
 } from "@/components/trust-badges";
 import { formatUsd, formatXaf } from "@/lib/i18n";
 import type { GeoPrecision, LadderTier, PolicyPack } from "@/lib/policy-packs";
@@ -53,7 +52,7 @@ export interface TrustMapPin {
 type PackFilter = "ALL" | PolicyPack;
 
 export default function PublicTrustMap() {
-  const { lang } = useApp();
+  const { lang, t } = useApp();
   const isFr = lang === "fr";
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -143,7 +142,7 @@ export default function PublicTrustMap() {
       bounds.push([pin.lat, pin.lng]);
 
       if (pin.geoPrecision === "CITY_CLUSTER") {
-        // Vulnerable sites (orphanages): shaded city-cluster privacy circle (NEVER exact pin)
+        // Children's homes: shaded city area only (exact address kept private)
         const circle = L.circle([pin.lat, pin.lng], {
           radius: Math.max(pin.privacyRadiusMeters, 2200),
           color: isSelected ? "#3b2618" : "#1f9d3a",
@@ -153,10 +152,9 @@ export default function PublicTrustMap() {
           fillOpacity: isSelected ? 0.24 : 0.14,
         });
         circle.on("click", () => setSelectedPinId(pin.organizationId));
-        circle.bindTooltip(
-          `${pin.name} · ${pin.regionPublic} (City Cluster Privacy)`,
-          { direction: "top" }
-        );
+        circle.bindTooltip(`${pin.name} · ${pin.regionPublic}`, {
+          direction: "top",
+        });
         circle.addTo(group);
 
         const dot = L.circleMarker([pin.lat, pin.lng], {
@@ -192,7 +190,7 @@ export default function PublicTrustMap() {
         });
         dot.addTo(group);
       } else {
-        // EXACT_VENUE (Public Community Events & Meetups)
+        // Public Community Events
         const marker = L.circleMarker([pin.lat, pin.lng], {
           radius: isSelected ? 10 : 8,
           color: "#3b2618",
@@ -201,7 +199,7 @@ export default function PublicTrustMap() {
           fillOpacity: 1,
         });
         marker.on("click", () => setSelectedPinId(pin.organizationId));
-        marker.bindTooltip(`${pin.name} · Exact Venue Pin`, {
+        marker.bindTooltip(`${pin.name} · ${pin.regionPublic}`, {
           direction: "top",
         });
         marker.addTo(group);
@@ -215,28 +213,25 @@ export default function PublicTrustMap() {
     }
   }, [visiblePins, selectedPin]);
 
-  const filters: Array<{ id: PackFilter; labelEn: string; labelFr: string }> = [
-    { id: "ALL", labelEn: "All Verified", labelFr: "Tous" },
+  const filters: Array<{ id: PackFilter; label: string }> = [
+    { id: "ALL", label: t.ledger.tabAll },
     {
       id: "CHILD_SAFEGUARDING_FOOD",
-      labelEn: "Child Safety & Food",
-      labelFr: "Protection & Vivres",
+      label: t.categories.CHILD_SAFEGUARDING_FOOD,
     },
     {
       id: "EVENT_SPONSORSHIP",
-      labelEn: "Events & Sponsors",
-      labelFr: "Événements & Sponsors",
+      label: t.categories.EVENT_SPONSORSHIP,
     },
     {
       id: "COMMUNITY_MILESTONE",
-      labelEn: "Community Projects",
-      labelFr: "Projets Communautaires",
+      label: t.categories.COMMUNITY_MILESTONE,
     },
   ];
 
   return (
     <div className="space-y-4">
-      {/* Privacy Guarantee & Vertical Filter Bar */}
+      {/* Privacy Note & Category Filters */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 dark:border-dark-border dark:bg-dark-surface sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {filters.map((f) => {
@@ -252,7 +247,7 @@ export default function PublicTrustMap() {
                     : "bg-surface-sub text-ink-500 hover:text-ink-900 dark:bg-dark-canvas dark:text-zinc-300"
                 }`}
               >
-                {isFr ? f.labelFr : f.labelEn}
+                {f.label}
               </button>
             );
           })}
@@ -261,24 +256,24 @@ export default function PublicTrustMap() {
         <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
           <Lock className="h-3.5 w-3.5 shrink-0 text-status-safeguarding" />
           {isFr
-            ? "Orphelinats : zone de ville uniquement · Événements : lieu exact"
-            : "Children's homes: city-cluster privacy circle only · Public events: exact venue pin"}
+            ? "Pour protéger les enfants, seule la ville est affichée pour les foyers"
+            : "To keep children safe, homes only show their city area — never an exact address"}
         </div>
       </div>
 
-      {/* Map + Selected Workspace Inspector */}
+      {/* Map + Selected Partner Panel */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-xs dark:border-dark-border dark:bg-dark-surface lg:col-span-2">
           <div
             ref={mapContainerRef}
             className="h-[360px] w-full sm:h-[420px]"
-            aria-label={isFr ? "Carte publique de confiance Maliga" : "Maliga Public Trust Map"}
+            aria-label={isFr ? "Carte d'impact Maliga" : "Maliga Impact Map"}
           />
           {loading && (
             <div className="absolute inset-0 z-[500] flex items-center justify-center bg-canvas/80 backdrop-blur-xs dark:bg-dark-canvas/80">
               <div className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs font-semibold text-ink-900 shadow-sm dark:bg-dark-surface dark:text-white">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-tangerine" />
-                {isFr ? "Chargement de la carte…" : "Loading Trust Map…"}
+                {isFr ? "Chargement de la carte…" : "Loading Impact Map…"}
               </div>
             </div>
           )}
@@ -288,20 +283,20 @@ export default function PublicTrustMap() {
                 <MapPin className="mx-auto h-6 w-6 text-tangerine" />
                 <p className="mt-2 text-sm font-bold text-ink-900 dark:text-white">
                   {isFr
-                    ? "Aucun espace vérifié dans cette catégorie"
-                    : "No verified workspaces in this category yet"}
+                    ? "Aucun partenaire dans cette catégorie"
+                    : "No local partners in this category yet"}
                 </p>
                 <p className="mt-1 text-xs text-ink-500 dark:text-zinc-400">
                   {isFr
-                    ? "Les organisations vérifiées apparaissent automatiquement ici selon leur règle de confidentialité."
-                    : "Verified organizations, events, and community projects appear automatically here according to their policy pack."}
+                    ? "Les partenaires vérifiés apparaissent automatiquement ici."
+                    : "Verified partners, events, and community projects appear here automatically."}
                 </p>
               </div>
             </div>
           )}
         </div>
 
-        {/* Selected Workspace Panel */}
+        {/* Selected Partner Inspector */}
         <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
           {selectedPin ? (
             <div className="space-y-4">
@@ -311,7 +306,7 @@ export default function PublicTrustMap() {
                     policyPack={selectedPin.policyPack}
                     lang={lang}
                   />
-                  <TrustTierBadge tier={selectedPin.trustTier} lang={lang} />
+                  <LadderTierBadge tier={selectedPin.ladderTier} lang={lang} />
                 </div>
 
                 <h3 className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">
@@ -327,20 +322,16 @@ export default function PublicTrustMap() {
                   <span className="font-semibold text-status-safeguarding dark:text-indigo-300">
                     {selectedPin.geoPrecision === "CITY_CLUSTER"
                       ? isFr
-                        ? "Zone de ville (adresse protégée)"
-                        : "City Cluster (address protected)"
+                        ? "Ville uniquement (adresse privée)"
+                        : "City area only (address private)"
                       : selectedPin.geoPrecision === "EXACT_VENUE"
                         ? isFr
-                          ? "Lieu public exact"
-                          : "Exact Public Venue"
+                          ? "Lieu public de l'événement"
+                          : "Public event location"
                         : isFr
                           ? "Quartier"
                           : "Neighborhood"}
                   </span>
-                </div>
-
-                <div className="pt-0.5">
-                  <LadderTierBadge tier={selectedPin.ladderTier} lang={lang} />
                 </div>
               </div>
 
@@ -348,7 +339,7 @@ export default function PublicTrustMap() {
               <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-surface-sub p-3.5 dark:bg-dark-canvas">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-500 dark:text-zinc-400">
-                    {isFr ? "Preuves vérifiées" : "Verified Proofs"}
+                    {isFr ? "Livraisons vérifiées" : "Verified Deliveries"}
                   </p>
                   <p className="tabular-mono mt-0.5 text-base font-extrabold text-ink-900 dark:text-white">
                     {selectedPin.verifiedProofsCount}
@@ -356,7 +347,7 @@ export default function PublicTrustMap() {
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-500 dark:text-zinc-400">
-                    {isFr ? "Montant prouvé" : "Verified Spend"}
+                    {isFr ? "Total vérifié" : "Total Verified"}
                   </p>
                   <p className="tabular-mono mt-0.5 text-base font-extrabold text-status-verified">
                     {formatXaf(selectedPin.totalVerifiedXaf)}
@@ -371,10 +362,7 @@ export default function PublicTrustMap() {
                 <div className="flex items-start gap-2 rounded-xl bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-200">
                   <Handshake className="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-verified" />
                   <span>
-                    <strong>
-                      {selectedPin.peerVouchCount}{" "}
-                      {isFr ? "témoin(s) local(aux)" : "local peer vouch(es)"}
-                    </strong>
+                    <strong>{t.localConfirmation}</strong>
                     {selectedPin.topVoucherName
                       ? ` · ${selectedPin.topVoucherName}`
                       : ""}
@@ -387,8 +375,8 @@ export default function PublicTrustMap() {
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-flagged" />
                   <span>
                     {isFr
-                      ? `${selectedPin.overdueCount} preuve(s) en retard de clôture`
-                      : `${selectedPin.overdueCount} overdue proof item(s) flagged`}
+                      ? `${selectedPin.overdueCount} reçu(s) en retard`
+                      : `${selectedPin.overdueCount} waiting for receipt (overdue)`}
                   </span>
                 </div>
               )}
@@ -398,7 +386,7 @@ export default function PublicTrustMap() {
                   href={`/organizations/${selectedPin.slug}`}
                   className="pressable inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-xs font-bold text-white hover:bg-forest-950 dark:bg-sunburst dark:text-forest-900"
                 >
-                  {isFr ? "Voir le profil" : "Inspect Workspace"}
+                  {isFr ? "Voir la page" : "View Partner"}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
                 {selectedPin.latestCertificateHash && (
@@ -407,7 +395,7 @@ export default function PublicTrustMap() {
                     className="pressable inline-flex items-center justify-center gap-1 rounded-full border border-border bg-canvas px-3.5 py-2 text-xs font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-status-verified" />
-                    {isFr ? "Preuve" : "Latest Proof"}
+                    {t.ledger.viewCertificate}
                   </Link>
                 )}
               </div>
@@ -417,8 +405,8 @@ export default function PublicTrustMap() {
               <MapPin className="h-6 w-6 text-tangerine/70" />
               <p className="mt-2">
                 {isFr
-                  ? "Cliquez sur un marqueur pour inspecter le dossier vérifié."
-                  : "Click any pin or city cluster on the map to inspect its audited track record."}
+                  ? "Cliquez sur un point de la carte pour voir les détails du partenaire."
+                  : "Tap any area or pin on the map to see this partner's verified deliveries."}
               </p>
             </div>
           )}
@@ -427,15 +415,15 @@ export default function PublicTrustMap() {
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-3 text-[11px] text-ink-500 dark:border-dark-border dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-status-verified" />
-              {isFr ? "Zone ville (Orphelinats)" : "City Cluster (Homes)"}
+              {t.categories.CHILD_SAFEGUARDING_FOOD}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full border border-forest-900 bg-sunburst" />
-              {isFr ? "Lieu exact (Événements)" : "Exact Venue (Events)"}
+              {t.categories.EVENT_SPONSORSHIP}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-tangerine" />
-              {isFr ? "Quartier (Projets)" : "Neighborhood (Projects)"}
+              {t.categories.COMMUNITY_MILESTONE}
             </span>
           </div>
         </div>

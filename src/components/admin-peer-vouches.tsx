@@ -192,7 +192,11 @@ export function AdminPeerVouchesPanel({
                     {v.voucher_name}
                   </span>{" "}
                   <span className="rounded-full bg-surface-sub px-2 py-0.5 text-[10px] font-semibold text-ink-500 dark:bg-dark-canvas">
-                    {v.voucher_role.replace("_", " ")}
+                    {v.voucher_role === "LOCAL_SUPPLIER"
+                      ? "Local Supplier"
+                      : v.voucher_role === "COMMUNITY_LEAD"
+                        ? "Community Lead"
+                        : "Partner Org"}
                   </span>{" "}
                   {org && (
                     <span className="text-ink-500 dark:text-zinc-400">

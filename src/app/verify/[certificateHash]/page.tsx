@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   CheckCircle2,
-  ChevronDown,
+  ChevronRight,
   Copy,
   Lock,
   Printer,
@@ -17,11 +17,11 @@ import {
   ReceiptText,
   Handshake,
   Code2,
+  AlertTriangle,
 } from "lucide-react";
 import { StatusPill } from "@/components/app-shell";
 import { CryptographicProofCard } from "@/components/cryptographic-proof-card";
 import {
-  LadderTierBadge,
   PolicyPackBadge,
   TrustTierBadge,
   VouchedByBadge,
@@ -67,7 +67,11 @@ interface CertificateData {
     estimatedMeals: number | null;
   };
   auditStatus: "VERIFIED" | "NEEDS_REVIEW" | "FLAGGED" | "PENDING";
-  safeguardingStatus: "CLEAN" | "REDACTED_FACES" | "QUARANTINED_MINORS" | "PENDING";
+  safeguardingStatus:
+    | "CLEAN"
+    | "REDACTED_FACES"
+    | "QUARANTINED_MINORS"
+    | "PENDING";
   exifStripped: boolean;
   duplicateMaxSimilarity: number | null;
   visualMatchScore: number | null;
@@ -121,6 +125,19 @@ interface CertificateData {
   };
 }
 
+function formatVoucherRole(role: string, isFr: boolean): string {
+  if (role === "LOCAL_SUPPLIER") {
+    return isFr ? "Fournisseur local" : "Local Supplier";
+  }
+  if (role === "COMMUNITY_LEAD") {
+    return isFr ? "Responsable local" : "Community Lead";
+  }
+  if (role === "PARTNER_ORG") {
+    return isFr ? "Partenaire local" : "Local Partner";
+  }
+  return isFr ? "Témoin local" : "Local Partner";
+}
+
 export default function ProofCertificatePage() {
   const params = useParams<{ certificateHash: string }>();
   const { lang, t } = useApp();
@@ -135,7 +152,7 @@ export default function ProofCertificatePage() {
   const [notFound, setNotFound] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedEmbed, setCopiedEmbed] = useState(false);
+  const [copiedEmbed, setCopiedEmbed] = useState<"html" | "md" | null>(null);
   const isFr = lang === "fr";
 
   useEffect(() => {
@@ -175,10 +192,12 @@ export default function ProofCertificatePage() {
     };
   }, [certificateHash, cacheKey]);
 
-  const shareUrl =
+  const origin =
     typeof window !== "undefined"
-      ? `${window.location.origin}/verify/${certificateHash}`
-      : `https://usemaliga.com/verify/${certificateHash}`;
+      ? window.location.origin
+      : "https://usemaliga.com";
+
+  const shareUrl = `${origin}/verify/${certificateHash}`;
 
   function handleCopyLink() {
     void navigator.clipboard.writeText(shareUrl);
@@ -192,6 +211,27 @@ export default function ProofCertificatePage() {
     setCopiedHash(true);
     setTimeout(() => setCopiedHash(false), 2000);
   }
+
+  function handleCopyEmbed(kind: "html" | "md") {
+    if (!cert) return;
+    const sealUrl = `${origin}/api/seal?org=${encodeURIComponent(cert.organization.slug ?? "")}`;
+    const snippet =
+      kind === "html"
+        ? `<a href="${shareUrl}" target="_blank" rel="noopener"><img src="${sealUrl}" alt="Verified by Maliga" /></a>`
+        : `[![Verified by Maliga](${sealUrl})](${shareUrl})`;
+    void navigator.clipboard.writeText(snippet);
+    setCopiedEmbed(kind);
+    setTimeout(() => setCopiedEmbed(null), 1800);
+  }
+
+  const totalXaf = cert
+    ? (cert.extractedReceipt?.grand_total_xaf ?? cert.need.targetAmountXaf)
+    : 0;
+  const totalUsd = cert
+    ? cert.need.targetAmountUsd > 0
+      ? cert.need.targetAmountUsd
+      : totalXaf / 600
+    : 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -219,7 +259,7 @@ export default function ProofCertificatePage() {
                     : "Link copied"
                   : isFr
                     ? "Partager"
-                    : "Share Link"}
+                    : "Share"}
               </button>
               <button
                 type="button"
@@ -227,7 +267,7 @@ export default function ProofCertificatePage() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-forest-950 cursor-pointer"
               >
                 <Printer className="h-3.5 w-3.5" />
-                {isFr ? "Imprimer" : "Print Receipt"}
+                {t.cert.printReport}
               </button>
             </div>
           )}
@@ -238,32 +278,31 @@ export default function ProofCertificatePage() {
             <LoadingBanner
               label={
                 isFr
-                  ? "Chargement de la preuve de livraison…"
-                  : "Loading verified delivery proof…"
+                  ? "Chargement du reçu de livraison…"
+                  : "Loading verified delivery receipt…"
               }
             />
             <div className="receipt-serrated rounded-t-2xl bg-receipt-bg p-6 text-white shadow-lg sm:p-8 animate-pulse">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex-1 space-y-3">
-                  <div className="h-5 w-40 rounded-full bg-white/15" />
+                  <div className="h-5 w-44 rounded-full bg-white/15" />
                   <div className="h-9 w-4/5 rounded-xl bg-white/20" />
                   <div className="h-4 w-56 rounded bg-white/15" />
                 </div>
-                <div className="h-32 w-32 shrink-0 rounded-xl bg-white/90" />
+                <div className="h-28 w-28 shrink-0 rounded-xl bg-white/90" />
               </div>
               <div className="my-6 border-t-2 border-dashed border-white/15" />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="space-y-2 rounded-xl bg-receipt-sub p-4">
+                  <div
+                    key={i}
+                    className="space-y-2 rounded-xl bg-receipt-sub p-4"
+                  >
                     <div className="h-3 w-24 rounded bg-white/15" />
                     <div className="h-7 w-28 rounded bg-white/20" />
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 animate-pulse">
-              <div className="h-64 rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface" />
-              <div className="h-64 rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface" />
             </div>
           </div>
         ) : notFound || !cert ? (
@@ -274,102 +313,124 @@ export default function ProofCertificatePage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-8">
-            {/* Tactile Dark Charcoal Receipt Hero Card with Perforated Divider & Serrated Bottom Edge */}
+          <div className="space-y-7">
+            {/* LAYER 1 (3-Second Human Scan): Tactile Verified Delivery Receipt Header */}
             <section className="receipt-serrated rounded-t-2xl bg-receipt-bg p-6 text-white shadow-lg sm:p-8">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="space-y-2.5">
-                  <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-400">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    {t.cert.eyebrow}
-                  </div>
-                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                    {lang === "fr" ? cert.need.titleFr : cert.need.titleEn}
-                  </h1>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-                    <span className="font-semibold text-white">
-                      {cert.organization.name}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-300">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {t.cert.pageTitle}
                     </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-sunburst/40 bg-white/10 px-3 py-1 text-[11px] font-semibold text-sunburst">
+                      <Lock className="h-3 w-3" />
+                      {t.lockedPill}
+                    </span>
+                  </div>
+
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                    {isFr ? cert.need.titleFr : cert.need.titleEn}
+                  </h1>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+                    {cert.organization.slug ? (
+                      <Link
+                        href={`/organizations/${cert.organization.slug}`}
+                        className="font-semibold text-white hover:text-sunburst hover:underline"
+                      >
+                        {cert.organization.name}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-white">
+                        {cert.organization.name}
+                      </span>
+                    )}
                     <span>·</span>
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                      <MapPin className="h-3.5 w-3.5 text-sunburst" />
                       {cert.organization.regionPublic}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <StatusPill status={cert.auditStatus} />
-                    <StatusPill status={cert.safeguardingStatus} />
                     <PolicyPackBadge
-                      policyPack={cert.policyPack ?? cert.organization.policyPack}
+                      policyPack={
+                        cert.policyPack ?? cert.organization.policyPack
+                      }
                       lang={lang}
                     />
                     <TrustTierBadge
-                      tier={cert.organization.trustTier}
+                      tier={
+                        cert.organization.ladderTier ??
+                        cert.organization.trustTier
+                      }
                       lang={lang}
                     />
-                    {cert.organization.ladderTier && (
-                      <LadderTierBadge
-                        tier={cert.organization.ladderTier}
-                        lang={lang}
-                      />
-                    )}
                     {cert.organization.vouchedByOrgName && (
                       <VouchedByBadge
                         voucherOrgName={cert.organization.vouchedByOrgName}
                         lang={lang}
-                        compact
                       />
                     )}
                   </div>
                 </div>
 
                 <div className="flex flex-col items-center rounded-xl bg-white p-3 text-center text-ink-900 shrink-0">
-                  <QRCodeSVG value={shareUrl} size={108} level="M" />
-                  <span className="mt-1.5 max-w-[116px] text-[9px] font-semibold leading-tight text-ink-500">
+                  <QRCodeSVG value={shareUrl} size={96} level="M" />
+                  <span className="mt-1.5 max-w-[110px] text-[9px] font-semibold leading-tight text-ink-500">
                     {t.cert.qrCaption}
                   </span>
                 </div>
               </div>
 
-              {/* Perforated Dashed Receipt Divider */}
+              {/* Perforated Receipt Divider */}
               <div className="my-6 border-t-2 border-dashed border-zinc-700" />
 
-              {/* Tactile Stat Tiles (Human-First) */}
+              {/* 3 Clear Human Summary Tiles */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl bg-receipt-sub p-4">
                   <span className="block text-[11px] text-zinc-400">
-                    {isFr ? "Montant vérifié" : "Verified Amount"}
+                    {isFr ? "Coût total" : "Total Cost"}
                   </span>
                   <span className="tabular-mono mt-1 block text-xl font-bold text-emerald-400">
-                    {formatXaf(
-                      cert.extractedReceipt?.grand_total_xaf ??
-                        cert.need.targetAmountXaf
-                    )}
+                    {formatXaf(totalXaf)}
                   </span>
                   <span className="tabular-mono text-xs text-zinc-400">
-                    {formatUsd(cert.need.targetAmountUsd)}
+                    ≈ {formatUsd(totalUsd)}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-receipt-sub p-4">
                   <span className="block text-[11px] text-zinc-400">
-                    {isFr ? "Impact estimé" : "Estimated Impact"}
+                    {isFr ? "Impact estimé" : "Estimated Reach"}
                   </span>
                   <span className="tabular-mono mt-1 block text-xl font-bold text-white">
-                    {(cert.need.estimatedMeals ?? 0).toLocaleString()}{" "}
-                    <span className="text-sm font-medium text-zinc-300">
-                      {isFr ? "repas" : "meals"}
-                    </span>
+                    {(cert.need.estimatedMeals ?? 0) > 0 ? (
+                      <>
+                        {cert.need.estimatedMeals?.toLocaleString()}{" "}
+                        <span className="text-sm font-medium text-zinc-300">
+                          {isFr ? "repas" : "meals"}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {cert.organization.beneficiaryCount ?? "—"}{" "}
+                        <span className="text-sm font-medium text-zinc-300">
+                          {isFr ? "personnes" : "people"}
+                        </span>
+                      </>
+                    )}
                   </span>
                   <span className="text-xs text-zinc-400">
-                    {cert.organization.beneficiaryCount ?? "—"}{" "}
-                    {isFr ? "bénéficiaires" : "beneficiaries"}
+                    {cert.organization.regionPublic}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-receipt-sub p-4">
                   <span className="block text-[11px] text-zinc-400">
-                    {isFr ? "Vérifié le" : "Verified On"}
+                    {t.cert.verifiedOn}
                   </span>
                   <span className="mt-1 block text-base font-bold text-white">
                     {new Date(cert.verifiedAt).toLocaleDateString(
@@ -378,21 +439,23 @@ export default function ProofCertificatePage() {
                     )}
                   </span>
                   <span className="text-xs text-emerald-400">
-                    {isFr ? "Reçu & photo confirmés" : "Receipt & photo confirmed"}
+                    {isFr
+                      ? "Reçu et livraison confirmés"
+                      : "Receipt & delivery confirmed"}
                   </span>
                 </div>
               </div>
             </section>
 
-            {/* Sanitized Media & AI Audit Reasoning */}
+            {/* Sanitized Delivery Photo + 4 Plain Green Checkmarks */}
             <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
                 <h2 className="text-sm font-bold text-ink-900 dark:text-white">
-                  {t.ledger.sanitizedVisualLabel}
+                  {isFr ? "Photo de la livraison" : "Delivery Photo"}
                 </h2>
                 <div className="mt-3 overflow-hidden rounded-xl border border-border dark:border-dark-border">
                   {cert.safeguardingStatus === "QUARANTINED_MINORS" ? (
-                    <div className="flex h-52 flex-col items-center justify-center bg-indigo-50/80 p-6 text-center dark:bg-indigo-950/40">
+                    <div className="flex h-56 flex-col items-center justify-center bg-indigo-50/80 p-6 text-center dark:bg-indigo-950/40">
                       <Lock className="h-8 w-8 text-status-safeguarding" />
                       <p className="mt-2 text-xs font-bold text-status-safeguarding">
                         {t.ledger.quarantinedPlaceholderTitle}
@@ -405,14 +468,14 @@ export default function ProofCertificatePage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={cert.sanitizedSupplyUrl}
-                      alt="Sanitized supply delivery"
-                      className="h-52 w-full object-cover"
+                      alt={isFr ? cert.need.titleFr : cert.need.titleEn}
+                      className="h-56 w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-52 flex-col items-center justify-center bg-surface-sub p-6 text-center dark:bg-dark-canvas">
+                    <div className="flex h-56 flex-col items-center justify-center bg-surface-sub p-6 text-center dark:bg-dark-canvas">
                       <ReceiptText className="h-8 w-8 text-forest-800 dark:text-emerald-400" />
                       <p className="mt-2 text-xs font-semibold text-ink-900 dark:text-zinc-200">
-                        {t.badges.demoSample}
+                        {t.badges.livePilot}
                       </p>
                       <p className="mt-1 text-xs text-ink-500 dark:text-zinc-400">
                         {cert.organization.regionPublic}
@@ -422,136 +485,80 @@ export default function ProofCertificatePage() {
                 </div>
               </div>
 
-              <div className="space-y-4 rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
+              <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
                 <div>
                   <h2 className="text-sm font-bold text-ink-900 dark:text-white">
-                    {t.cert.aiSummaryTitle}
+                    {t.cert.fiveGateTitle}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-500 dark:text-zinc-300">
-                    {lang === "fr" ? cert.aiReasoningFr : cert.aiReasoningEn}
-                  </p>
-                </div>
 
-                <div>
-                  <h3 className="text-xs font-semibold text-ink-500 dark:text-zinc-400">
-                    {isFr ? "Vérifications effectuées" : "What was checked"}
-                  </h3>
-                  <ul className="mt-3 space-y-2.5">
+                  <ul className="mt-4 space-y-3">
                     {[
                       {
                         ok: cert.checklist.uniqueImage,
-                        label: isFr
-                          ? "Photo originale (aucun doublon détecté)"
-                          : "Original photo (no duplicate found)",
+                        label: t.checklist.uniqueImage,
                       },
                       {
                         ok: cert.checklist.receiptMatched,
-                        label: isFr
-                          ? "Le reçu correspond aux produits livrés"
-                          : "Receipt matches the delivered supplies",
+                        label: t.checklist.receiptMatched,
                       },
                       {
                         ok: cert.checklist.priceNormal,
-                        label: isFr
-                          ? `Prix conformes au marché local (${cert.organization.regionPublic})`
-                          : `Prices match local market rates (${cert.organization.regionPublic})`,
+                        label: t.checklist.priceNormal,
                       },
                       {
-                        ok: cert.checklist.safeguardingPassed && cert.checklist.exifStripped,
-                        label: isFr
-                          ? "Confidentialité des enfants & localisation protégées"
-                          : "Children's privacy & location metadata protected",
+                        ok:
+                          cert.checklist.safeguardingPassed &&
+                          cert.checklist.exifStripped,
+                        label: t.checklist.safeguardingPassed,
                       },
                     ].map((row) => (
                       <li
                         key={row.label}
-                        className="flex items-start gap-2 text-xs text-ink-900 dark:text-zinc-200"
+                        className="flex items-start gap-2.5 text-sm font-medium text-ink-900 dark:text-zinc-100"
                       >
-                        <CheckCircle2
-                          className={`mt-0.5 h-4 w-4 shrink-0 ${
-                            row.ok
-                              ? "text-status-verified"
-                              : "text-status-review"
-                          }`}
-                        />
+                        {row.ok ? (
+                          <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-status-verified" />
+                        ) : (
+                          <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-status-review" />
+                        )}
                         <span>{row.label}</span>
                       </li>
                     ))}
                   </ul>
 
-                  {/* Non-Accusatory Price Variance Notice (if flagged) */}
                   {cert.auditReport?.price_band_variances &&
                     cert.auditReport.price_band_variances.length > 0 && (
-                      <div className="mt-4 space-y-2 rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+                      <div className="mt-4 space-y-1.5 rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/40">
                         <p className="font-bold text-amber-950 dark:text-amber-200">
                           {isFr
-                            ? "Avis d'écart de prix (contrôle Trust Ops)"
-                            : "Price Variance Notice (Trust Ops Check)"}
+                            ? "Remarque sur le prix local"
+                            : "Local price check note"}
                         </p>
                         {cert.auditReport.price_band_variances.map((v, i) => (
                           <p
                             key={`${v.commodity_key}-${i}`}
                             className="text-amber-900 dark:text-amber-300"
                           >
-                            {isFr ? v.notice_fr : v.notice_en}
+                            {v.item}: {v.submitted_unit_price_xaf} XAF/
+                            {v.standard_unit} (+{v.variance_pct}%{" "}
+                            {isFr
+                              ? "au-dessus du tarif habituel"
+                              : "above typical local price"}
+                            )
                           </p>
                         ))}
                       </div>
                     )}
+                </div>
 
-                  {/* 4-Layer Triangulated Audit Summary */}
-                  {cert.auditReport && (
-                    <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3 text-[11px] dark:border-dark-border">
-                      <div>
-                        <span className="text-ink-500">
-                          {isFr ? "Score 4 couches :" : "4-Layer Confidence:"}
-                        </span>{" "}
-                        <strong className="tabular-mono text-forest-900 dark:text-sunburst">
-                          {cert.auditReport.overall_confidence_score}/100
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-ink-500">
-                          {isFr ? "Visuel vs Reçu :" : "Cross-Modal:"}
-                        </span>{" "}
-                        <strong>
-                          {cert.auditReport.layer3_cross_modal.visual_match_confidence}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-ink-500">
-                          {isFr ? "Calcul & Date :" : "Math & Date:"}
-                        </span>{" "}
-                        <strong>
-                          {cert.auditReport.layer1_math_forensic.passed
-                            ? isFr
-                              ? "Exact"
-                              : "Exact"
-                            : cert.auditReport.layer1_math_forensic.flags.join(", ")}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-ink-500">
-                          {isFr ? "Contre-signature :" : "Counter-Sign:"}
-                        </span>{" "}
-                        <strong>
-                          {cert.auditReport.layer4_two_party_counter_sign
-                            .manager_counter_signed
-                            ? isFr
-                              ? "Confirmée"
-                              : "Confirmed"
-                            : isFr
-                              ? "En attente"
-                              : "Pending"}
-                        </strong>
-                      </div>
-                    </div>
-                  )}
+                <div className="flex items-center gap-2 rounded-xl bg-surface-sub px-3.5 py-2.5 text-xs font-semibold text-ink-700 dark:bg-dark-canvas dark:text-zinc-300">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-status-verified" />
+                  <span>{t.lockedPill}</span>
                 </div>
               </div>
             </section>
 
-            {/* Redacted Itemized Receipt Table */}
+            {/* Clean Itemized Receipt Table */}
             {cert.extractedReceipt?.line_items &&
               cert.extractedReceipt.line_items.length > 0 && (
                 <section className="overflow-hidden rounded-2xl border border-border bg-surface dark:border-dark-border dark:bg-dark-surface">
@@ -561,8 +568,10 @@ export default function ProofCertificatePage() {
                         {t.cert.receiptTableTitle}
                       </h2>
                       <p className="text-xs text-ink-500 dark:text-zinc-400">
-                        {cert.extractedReceipt.vendor_name} ·{" "}
-                        {cert.extractedReceipt.receipt_date ?? "—"}
+                        {cert.extractedReceipt.vendor_name}
+                        {cert.extractedReceipt.receipt_date
+                          ? ` · ${cert.extractedReceipt.receipt_date}`
+                          : ""}
                       </p>
                     </div>
                     <span className="tabular-mono rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-status-verified dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -575,9 +584,15 @@ export default function ProofCertificatePage() {
                       <thead className="bg-surface-sub text-[11px] uppercase tracking-wider text-ink-500 dark:bg-dark-canvas dark:text-zinc-400">
                         <tr>
                           <th className="px-5 py-3">{t.cert.colItem}</th>
-                          <th className="px-5 py-3 text-right">{t.cert.colQty}</th>
-                          <th className="px-5 py-3 text-right">{t.cert.colUnit}</th>
-                          <th className="px-5 py-3 text-right">{t.cert.colTotal}</th>
+                          <th className="px-5 py-3 text-right">
+                            {t.cert.colQty}
+                          </th>
+                          <th className="px-5 py-3 text-right">
+                            {t.cert.colUnit}
+                          </th>
+                          <th className="px-5 py-3 text-right">
+                            {t.cert.colTotal}
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border dark:divide-dark-border">
@@ -607,15 +622,13 @@ export default function ProofCertificatePage() {
                 </section>
               )}
 
-            {/* Verified Local Peer & Supplier Vouches */}
+            {/* Local Partner Confirmation (replaces Peer Vouches) */}
             {cert.organization.peerVouches &&
               cert.organization.peerVouches.length > 0 && (
                 <section className="rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink-900 dark:text-white">
                     <Handshake className="h-4 w-4 text-status-verified" />
-                    {isFr
-                      ? "Témoins locaux & fournisseurs vérifiés"
-                      : "Verified Local Peer & Supplier Vouches"}
+                    {t.localConfirmation}
                   </div>
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {cert.organization.peerVouches.map((vouch) => (
@@ -628,7 +641,7 @@ export default function ProofCertificatePage() {
                             {vouch.voucher_name}
                           </span>
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-status-verified dark:bg-emerald-950/50 dark:text-emerald-300">
-                            {vouch.voucher_role.replace("_", " ")}
+                            {formatVoucherRole(vouch.voucher_role, isFr)}
                           </span>
                         </div>
                         <p className="mt-1.5 text-xs leading-relaxed text-ink-500 dark:text-zinc-400">
@@ -640,103 +653,171 @@ export default function ProofCertificatePage() {
                 </section>
               )}
 
-            {/* Copyable Embed Badge Snippet (for event pages, sponsor decks, or NGO websites) */}
-            <section className="rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface print:hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-ink-900 dark:text-white">
-                  <Code2 className="h-4 w-4 text-tangerine" />
-                  {isFr
-                    ? "Intégrer ce certificat vérifié sur votre site"
-                    : "Embed Verified Proof Badge on your website or sponsor deck"}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const origin =
-                      typeof window !== "undefined"
-                        ? window.location.origin
-                        : "https://usemaliga.com";
-                    const snippet = `<a href="${shareUrl}" target="_blank" rel="noopener"><img src="${origin}/api/seal?org=${encodeURIComponent(cert.organization.slug ?? "")}" alt="Verified by Maliga" /></a>`;
-                    void navigator.clipboard.writeText(snippet);
-                    setCopiedEmbed(true);
-                    setTimeout(() => setCopiedEmbed(false), 1800);
-                  }}
-                  className="pressable inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-3 py-1 text-[11px] font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
-                >
-                  <Copy className="h-3 w-3" />
-                  {copiedEmbed
-                    ? isFr
-                      ? "HTML copié"
-                      : "HTML Copied"
-                    : isFr
-                      ? "Copier le badge HTML"
-                      : "Copy HTML Badge"}
-                </button>
-              </div>
-            </section>
-
-            {/* 4-Layer Cryptographic Integrity Proof (Append-Only Hash Chain + Browser Web Crypto Verify + Sigstore Rekor) */}
-            <CryptographicProofCard certificateHash={cert.certificateHash} />
-
-            {/* Expandable Technical Audit Record (For Auditors & Judges — tucked cleanly out of donors' way) */}
-            <details className="group rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-ink-500 hover:text-ink-900 dark:text-zinc-400 dark:hover:text-white">
+            {/* LAYER 2 (Collapsed by Default): Full Technical Proof Drawer for Auditors & Developers */}
+            <details className="group rounded-2xl border border-border bg-surface p-5 dark:border-dark-border dark:bg-dark-surface print:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold text-ink-600 hover:text-ink-900 dark:text-zinc-300 dark:hover:text-white">
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-status-verified" />
-                  {isFr
-                    ? "Détails techniques d'audit (Empreintes SHA-256 & intégrité)"
-                    : "Technical audit details (SHA-256 & tamper-evident record)"}
+                  <span>{t.cert.technicalDrawerTitle}</span>
                 </span>
-                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-90" />
               </summary>
 
-              <div className="mt-4 space-y-3 border-t border-border pt-4 text-xs dark:border-dark-border">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {cert.integrity && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-status-verified dark:bg-emerald-950/60 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      {cert.integrity.exactMatch
-                        ? "Live SHA-256 Hash-Chain Verified ✓"
-                        : cert.integrity.hashesWellFormed
-                          ? "Pilot Digest Integrity Verified ✓"
-                          : "Integrity Check Pending"}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleCopyHash}
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[11px] font-semibold hover:bg-surface-sub dark:border-dark-border cursor-pointer"
-                  >
-                    <Copy className="h-3 w-3" />
-                    {copiedHash ? t.cert.copied : t.cert.copyHash}
-                  </button>
-                </div>
+              <div className="mt-5 space-y-5 border-t border-border pt-5 dark:border-dark-border">
+                {/* 1. Full 4-Layer Cryptographic Proof (Sequence #seq, prev_hash, entry_hash, KMS key, Browser Web Crypto Verify, Sigstore Rekor, Timeline) */}
+                <CryptographicProofCard certificateHash={cert.certificateHash} />
 
-                <div>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-500">
-                    {t.cert.certificateHash}
-                  </span>
-                  <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-900 dark:text-zinc-200">
-                    {cert.certificateHash}
-                  </code>
-                </div>
+                {/* 2. AI Audit Reasoning & 4-Layer Confidence Breakdown */}
+                {(cert.aiReasoningEn || cert.aiReasoningFr || cert.auditReport) && (
+                  <div className="space-y-3 rounded-xl border border-border bg-canvas p-4 text-xs dark:border-dark-border dark:bg-dark-canvas">
+                    <p className="font-bold text-ink-900 dark:text-white">
+                      {t.cert.aiSummaryTitle}
+                    </p>
+                    {(cert.aiReasoningFr || cert.aiReasoningEn) && (
+                      <p className="leading-relaxed text-ink-600 dark:text-zinc-300">
+                        {isFr ? cert.aiReasoningFr : cert.aiReasoningEn}
+                      </p>
+                    )}
+                    {cert.auditReport && (
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-[11px] dark:border-dark-border sm:grid-cols-4">
+                        <div>
+                          <span className="block text-ink-500">
+                            4-Layer Score
+                          </span>
+                          <strong className="tabular-mono text-forest-900 dark:text-sunburst">
+                            {cert.auditReport.overall_confidence_score}/100
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-ink-500">
+                            Cross-Modal
+                          </span>
+                          <strong>
+                            {
+                              cert.auditReport.layer3_cross_modal
+                                .visual_match_confidence
+                            }
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-ink-500">
+                            Math & Date
+                          </span>
+                          <strong>
+                            {cert.auditReport.layer1_math_forensic.passed
+                              ? "Exact"
+                              : cert.auditReport.layer1_math_forensic.flags.join(
+                                  ", "
+                                )}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-ink-500">
+                            Counter-Sign
+                          </span>
+                          <strong>
+                            {cert.auditReport.layer4_two_party_counter_sign
+                              .manager_counter_signed
+                              ? "Confirmed"
+                              : "Pending"}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* 3. Raw Evidence SHA-256 Digests */}
+                <div className="space-y-3 rounded-xl border border-border bg-canvas p-4 text-xs dark:border-dark-border dark:bg-dark-canvas">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {cert.integrity ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-status-verified dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {cert.integrity.exactMatch
+                          ? "SHA-256 Digest Verified ✓"
+                          : cert.integrity.hashesWellFormed
+                            ? "Digest Integrity Verified ✓"
+                            : "Integrity Check Pending"}
+                      </span>
+                    ) : (
+                      <span className="font-bold text-ink-900 dark:text-white">
+                        SHA-256 Evidence Digests
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleCopyHash}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-semibold hover:bg-surface-sub dark:border-dark-border dark:bg-dark-surface cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copiedHash ? t.cert.copied : "Copy SHA-256"}
+                    </button>
+                  </div>
+
                   <div>
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-500">
-                      {t.cert.supplyHash}
+                      Certificate SHA-256
                     </span>
-                    <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-500 dark:text-zinc-400">
-                      {cert.supplySha256}
+                    <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-900 dark:text-zinc-200">
+                      {cert.certificateHash}
                     </code>
                   </div>
-                  <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-500">
-                      {t.cert.receiptHash}
-                    </span>
-                    <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-500 dark:text-zinc-400">
-                      {cert.receiptSha256}
-                    </code>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                        Raw Supply SHA-256
+                      </span>
+                      <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-500 dark:text-zinc-400">
+                        {cert.supplySha256}
+                      </code>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                        Raw Receipt SHA-256
+                      </span>
+                      <code className="tabular-mono mt-0.5 block break-all text-[11px] text-ink-500 dark:text-zinc-400">
+                        {cert.receiptSha256}
+                      </code>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Copyable Embeddable Trust Badge Snippet */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-canvas p-4 dark:border-dark-border dark:bg-dark-canvas">
+                  <div className="flex items-center gap-2 text-xs font-bold text-ink-900 dark:text-white">
+                    <Code2 className="h-4 w-4 text-tangerine" />
+                    {isFr
+                      ? "Badge vérifié intégrable (HTML / Markdown)"
+                      : "Embeddable Verified Badge (HTML / Markdown)"}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyEmbed("html")}
+                      className="pressable inline-flex items-center gap-1 rounded-full bg-forest-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-forest-950 cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3 text-sunburst" />
+                      {copiedEmbed === "html"
+                        ? isFr
+                          ? "HTML copié"
+                          : "HTML Copied"
+                        : isFr
+                          ? "Copier HTML"
+                          : "Copy HTML Badge"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyEmbed("md")}
+                      className="pressable inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-surface dark:text-zinc-200 cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copiedEmbed === "md"
+                        ? isFr
+                          ? "Markdown copié"
+                          : "Markdown Copied"
+                        : "Copy Markdown"}
+                    </button>
                   </div>
                 </div>
               </div>

@@ -59,7 +59,7 @@ interface AttestationRecord {
 }
 
 export function AttestationLookup({ compact = false }: { compact?: boolean }) {
-  const { lang } = useApp();
+  const { lang, t } = useApp();
   const isFr = lang === "fr";
   const [codeInput, setCodeInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -86,8 +86,8 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
         setError(
           data.error ||
             (isFr
-              ? "Aucune contribution trouvée pour ce code d'attestation."
-              : "No contribution found for that Attestation Code.")
+              ? "Aucun don trouvé pour ce code."
+              : "No donation found for that code.")
         );
         return;
       }
@@ -96,7 +96,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
       setError(
         isFr
           ? "Impossible de vérifier ce code pour le moment."
-          : "Could not verify that code right now."
+          : "Could not check that code right now."
       );
     } finally {
       setLoading(false);
@@ -116,22 +116,20 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-forest-800 dark:text-sunburst">
             <EyeOff className="h-3.5 w-3.5 text-tangerine" />
             {isFr
-              ? "Vérification anonyme · Zéro PII sur le registre"
-              : "Anonymous Donor Self-Verification · Zero PII on Ledger"}
+              ? "Suivi privé · Votre nom reste caché"
+              : "Private lookup · Your name stays hidden"}
           </div>
           <h3
             className={`mt-1 font-extrabold tracking-tight text-ink-900 dark:text-white ${
               compact ? "text-sm" : "text-lg sm:text-xl"
             }`}
           >
-            {isFr
-              ? "Vérifier mon code d'attestation"
-              : "Look up my Attestation Code"}
+            {isFr ? "Vérifier votre code de don" : "Check your donation code"}
           </h3>
           <p className="mt-0.5 text-xs text-ink-500 dark:text-zinc-400">
             {isFr
-              ? "Collez votre code privé MLG-XXXX-XXXX pour inspecter le reçu audité par IA, la photo des vivres et la livraison confirmée — en restant totalement anonyme."
-              : "Paste your private MLG-XXXX-XXXX code to inspect the AI-audited market receipt, goods photo, and confirmed delivery — while staying completely anonymous."}
+              ? "Collez votre code privé MLG-XXXX-XXXX pour voir la photo des articles, le reçu vérifié et la confirmation de livraison."
+              : "Paste your private MLG-XXXX-XXXX code to see the delivery photo, checked receipt, and local confirmation — while staying anonymous."}
           </p>
         </div>
       </div>
@@ -150,9 +148,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
             placeholder="MLG-XXXX-XXXX"
-            aria-label={
-              isFr ? "Code d'attestation" : "Blinded Attestation Code"
-            }
+            aria-label={isFr ? "Code de don" : "Donation code"}
             className="tabular-mono w-full rounded-full border border-border bg-canvas py-2.5 pl-10 pr-4 text-xs font-semibold uppercase tracking-wider text-ink-900 placeholder:normal-case placeholder:tracking-normal placeholder:text-ink-500 focus:border-forest-900 focus:outline-none dark:border-dark-border dark:bg-dark-canvas dark:text-white"
           />
         </div>
@@ -166,7 +162,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           ) : (
             <ShieldCheck className="h-3.5 w-3.5 text-sunburst" />
           )}
-          {isFr ? "Vérifier le code" : "Verify Code"}
+          {isFr ? "Vérifier" : "Check Code"}
         </button>
       </form>
 
@@ -185,8 +181,8 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                   <Lock className="h-3 w-3" />
                   {isFr ? result.publicLabelFr : result.publicLabelEn}
                 </span>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                  {result.visibilityMode} · ZERO PII ON LEDGER
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                  {isFr ? "Identité protégée" : "Identity kept private"}
                 </span>
               </div>
               <p className="mt-1.5 text-sm font-bold text-ink-900 dark:text-white">
@@ -212,14 +208,14 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={result.sanitizedPaymentReceiptUrl}
-                alt="PII-redacted donor transfer confirmation"
+                alt="Redacted transfer confirmation"
                 className="max-h-44 w-full object-contain bg-surface-sub dark:bg-dark-canvas"
               />
               <p className="flex items-center gap-1.5 border-t border-border px-3 py-1.5 text-[11px] font-semibold text-ink-600 dark:border-dark-border dark:text-zinc-300">
                 <ShieldCheck className="h-3.5 w-3.5 text-status-verified" />
                 {isFr
-                  ? "Preuve de virement / MoMo (nom, téléphone et compte masqués automatiquement)"
-                  : "Transfer confirmation screenshot (sender name, phone & account auto-redacted)"}
+                  ? "Preuve de transfert (nom, téléphone et compte masqués)"
+                  : "Transfer confirmation (name, phone & account hidden)"}
               </p>
             </div>
           )}
@@ -227,8 +223,8 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
           {result.verifiedProofs.length === 0 ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               {isFr
-                ? "Contribution enregistrée ! En attente de la livraison et de la vérification photo + reçu par le foyer."
-                : "Contribution recorded! Awaiting supply purchase, delivery photo, and redacted market receipt verification from the home."}
+                ? "Don enregistré ! En attente de la livraison et de la photo du reçu par le partenaire."
+                : "Contribution saved! Waiting for the partner to buy the items and send the delivery photo and receipt."}
             </div>
           ) : (
             <div className="space-y-3">
@@ -241,15 +237,15 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-status-verified">
                       <CheckCircle2 className="h-4 w-4" />
                       {isFr
-                        ? "Livraison & reçu vérifiés par IA"
-                        : "AI-Verified Delivery & Redacted Receipt"}
+                        ? "Livraison et reçu vérifiés"
+                        : "Delivery & receipt verified"}
                     </span>
                     {proof.certificateHash && (
                       <Link
                         href={`/verify/${proof.certificateHash}`}
                         className="inline-flex items-center gap-1 text-xs font-bold text-forest-900 hover:text-tangerine dark:text-sunburst"
                       >
-                        {isFr ? "Certificat SHA-256" : "Open Proof Certificate"}
+                        {t.ledger.viewCertificate}
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     )}
@@ -261,13 +257,13 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={proof.sanitizedSupplyUrl}
-                          alt="Sanitized supply delivery"
+                          alt="Delivered supplies"
                           className="h-32 w-full object-cover"
                         />
                         <p className="bg-surface-sub px-2.5 py-1 text-[10px] font-semibold text-ink-600 dark:bg-dark-canvas dark:text-zinc-300">
                           {isFr
-                            ? "Fournitures livrées (EXIF supprimé · 0 visage)"
-                            : "Delivered supplies (EXIF stripped · 0 faces)"}
+                            ? "Articles livrés (visages masqués)"
+                            : "Delivered supplies (privacy checked)"}
                         </p>
                       </div>
                     )}
@@ -276,7 +272,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={proof.sanitizedReceiptUrl}
-                          alt="PII-redacted market receipt"
+                          alt="Checked market receipt"
                           className="h-32 w-full object-cover"
                         />
                         <p className="flex items-center gap-1 bg-surface-sub px-2.5 py-1 text-[10px] font-semibold text-ink-600 dark:bg-dark-canvas dark:text-zinc-300">
@@ -287,8 +283,7 @@ export function AttestationLookup({ compact = false }: { compact?: boolean }) {
                           {formatXaf(
                             proof.extractedReceipt?.grand_total_xaf ??
                               result.amountXaf
-                          )}{" "}
-                          (PII redacted)
+                          )}
                         </p>
                       </div>
                     )}

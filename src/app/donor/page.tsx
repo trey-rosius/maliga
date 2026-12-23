@@ -248,6 +248,38 @@ function DonorPortalContent() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [expectedDates, setExpectedDates] = useState<Record<7 | 14, string>>({
+    7: "",
+    14: "",
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      const now = Date.now();
+      const fmt = (days: number) =>
+        new Date(now + days * 24 * 60 * 60 * 1000).toLocaleDateString(
+          isFr ? "fr-FR" : "en-US",
+          { month: "short", day: "numeric" }
+        );
+      setExpectedDates({ 7: fmt(7), 14: fmt(14) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFr]);
+
+  function formatPaymentRailLabel(rail: string): string {
+    if (rail in t.paymentRails) {
+      return t.paymentRails[rail as keyof typeof t.paymentRails];
+    }
+    return rail.replaceAll("_", " ");
+  }
+
+  function formatExpectedDate(daysFromNow: 7 | 14): string {
+    return expectedDates[daysFromNow] || `${daysFromNow} ${isFr ? "jours" : "days"}`;
+  }
 
   function copyValue(key: string, value: string) {
     void navigator.clipboard.writeText(value);
@@ -666,18 +698,18 @@ function DonorPortalContent() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { id: "ALL", label: isFr ? "Toutes" : "All" },
+                  { id: "ALL", label: t.ledger.tabAll },
                   {
                     id: "CHILD_SAFEGUARDING_FOOD",
-                    label: isFr ? "Protection & Vivres" : "Child Safety & Food",
+                    label: t.categories.CHILD_SAFEGUARDING_FOOD,
                   },
                   {
                     id: "EVENT_SPONSORSHIP",
-                    label: isFr ? "Événements & Sponsors" : "Events & Sponsors",
+                    label: t.categories.EVENT_SPONSORSHIP,
                   },
                   {
                     id: "COMMUNITY_MILESTONE",
-                    label: isFr ? "Projets" : "Community Projects",
+                    label: t.categories.COMMUNITY_MILESTONE,
                   },
                   { id: "DOUALA", label: "Douala" },
                   { id: "YAOUNDE", label: "Yaoundé" },
@@ -779,9 +811,8 @@ function DonorPortalContent() {
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredOrgs.map((org) => {
-              const activeNeeds = [...org.openNeeds, ...org.fundedNeeds];
-              const canFund = activeNeeds.length > 0;
-              const topNeed = activeNeeds[0];
+              const canFund = org.openNeeds.length > 0;
+              const topNeed = org.openNeeds[0];
               const turnaroundText = formatTurnaroundDuration(
                 org.responsiveness?.avgProofHours ?? null,
                 lang
@@ -860,15 +891,13 @@ function DonorPortalContent() {
                     {(org.peerVouches?.length ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 dark:text-zinc-400">
                         <Handshake className="h-3 w-3 text-status-verified" />
-                        {org.peerVouches!.length}{" "}
-                        {isFr ? "témoin(s)" : "vouch(es)"}
+                        {t.localConfirmation}
                       </span>
                     )}
                     {(org.stats.overdueCount ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-status-flagged dark:bg-rose-950/50 dark:text-rose-300">
                         <Clock className="h-3 w-3" />
-                        {org.stats.overdueCount}{" "}
-                        {isFr ? "en retard" : "overdue"}
+                        {t.badges.UNVERIFIED_OVERDUE}
                       </span>
                     )}
                   </div>
@@ -956,7 +985,7 @@ function DonorPortalContent() {
                         className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-950 cursor-pointer"
                       >
                         <HeartHandshake className="h-3.5 w-3.5 text-sunburst" />
-                        {isFr ? "Soutenir" : "Fund"}
+                        {isFr ? "Soutenir" : "Support"}
                       </button>
                     ) : canFund && !actor ? (
                       <Link
@@ -964,7 +993,7 @@ function DonorPortalContent() {
                         className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-950"
                       >
                         <HeartHandshake className="h-3.5 w-3.5 text-sunburst" />
-                        {isFr ? "Soutenir" : "Fund"}
+                        {isFr ? "Soutenir" : "Support"}
                       </Link>
                     ) : null}
 
@@ -1000,13 +1029,13 @@ function DonorPortalContent() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-ink-900 dark:text-white">
-                {isFr ? "Mes dons & codes d'attestation" : "My Donations & Attestation Codes"}
+                {t.donor.myPledges}
               </h2>
               <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-500">
                 <Lock className="h-3.5 w-3.5" />
                 {isFr
-                  ? "Identité privée hors chaîne SHA-256 · Suivez chaque livraison et reçu"
-                  : "Private identity · Zero PII on SHA-256 chain · Track every receipt & delivery"}
+                  ? "Votre identité reste privée · Suivez chaque livraison et reçu"
+                  : "Your identity stays private · Track every delivery & receipt"}
               </p>
             </div>
             {isDonorOrAdmin && pledges.length > 0 && (
@@ -1261,9 +1290,11 @@ function DonorPortalContent() {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="font-semibold">{p.payment_rail}</span>
+                          <span className="font-semibold">
+                            {formatPaymentRailLabel(p.payment_rail)}
+                          </span>
                           <p className="tabular-mono text-[11px] text-ink-500">
-                            ID: {p.external_ref_id}
+                            Ref: {p.external_ref_id}
                           </p>
                           {p.paymentReceiptUrl && (
                             <a
@@ -1272,7 +1303,7 @@ function DonorPortalContent() {
                               rel="noopener noreferrer"
                               className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-forest-900 hover:underline dark:text-sunburst"
                             >
-                              {isFr ? "Voir reçu masqué" : "View redacted slip"}
+                              {isFr ? "Voir reçu masqué" : "View transfer slip"}
                               <ArrowUpRight className="h-3 w-3" />
                             </a>
                           )}
@@ -1287,13 +1318,28 @@ function DonorPortalContent() {
                           {proof ? (
                             <div className="flex flex-wrap gap-1">
                               <StatusPill status={proof.audit_status} />
-                              <StatusPill status={proof.safeguarding_status} />
                             </div>
                           ) : (
-                            <StatusPill
-                              status="PENDING"
-                              label="Awaiting Delivery"
-                            />
+                            <div className="space-y-1">
+                              <StatusPill
+                                status="PENDING"
+                                label={
+                                  isFr
+                                    ? "En attente de livraison"
+                                    : "Waiting for delivery"
+                                }
+                              />
+                              <p className="text-[10px] text-ink-500">
+                                {isFr ? "Reçu attendu avant le " : "Receipt expected by "}
+                                {new Date(
+                                  new Date(p.created_at).getTime() +
+                                    14 * 24 * 60 * 60 * 1000
+                                ).toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </p>
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -1302,7 +1348,7 @@ function DonorPortalContent() {
                               href={`/verify/${proof.certificate_hash}`}
                               className="inline-flex items-center gap-1 font-bold text-forest-900 hover:underline dark:text-emerald-400"
                             >
-                              View
+                              {t.ledger.viewCertificate}
                               <ArrowUpRight className="h-3.5 w-3.5" />
                             </Link>
                           ) : (
@@ -1331,12 +1377,15 @@ function DonorPortalContent() {
           <div>
             <h1 id={fundTitleId} className="text-sm font-bold">
               {fundOrg
-                ? `${isFr ? "Financer" : "Fund"} ${fundOrg.name}`
+                ? `${isFr ? "Soutenir" : "Support"} ${fundOrg.name}`
                 : t.donor.logPledge}
             </h1>
             {fundOrg && (
               <p className="text-[11px] text-zinc-400">
-                {fundOrg.region_public} · 100% Direct Non-Custodial Transfer
+                {fundOrg.region_public} ·{" "}
+                {isFr
+                  ? "100 % envoyé directement · 0 % frais"
+                  : "100% sent directly · 0% fees"}
               </p>
             )}
           </div>
@@ -1504,10 +1553,18 @@ function DonorPortalContent() {
                 }
                 className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-canvas"
               >
-                <option value="DIRECT_SUPPLIER">Direct Supplier Payment (Recommended)</option>
-                <option value="MOBILE_MONEY">Mobile Money (MTN/Orange)</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="CASH_HANDOFF">Receipted Cash Handoff</option>
+                <option value="DIRECT_SUPPLIER">
+                  {t.paymentRails.DIRECT_SUPPLIER}
+                </option>
+                <option value="MOBILE_MONEY">
+                  {t.paymentRails.MOBILE_MONEY}
+                </option>
+                <option value="BANK_TRANSFER">
+                  {t.paymentRails.BANK_TRANSFER}
+                </option>
+                <option value="CASH_HANDOFF">
+                  {t.paymentRails.CASH_HANDOFF}
+                </option>
               </select>
             </div>
           </div>
@@ -1532,8 +1589,8 @@ function DonorPortalContent() {
             <div className={paymentRail === "DIRECT_SUPPLIER" ? "" : "sm:col-span-2"}>
               <label className="block text-xs font-semibold">
                 {isFr
-                  ? "Délai de preuve de livraison (Horloge publique)"
-                  : "Proof-Due Accountability Clock"}
+                  ? `Reçu attendu avant le ${formatExpectedDate(proofDueDays)}`
+                  : `Receipt expected by ${formatExpectedDate(proofDueDays)}`}
               </label>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {([7, 14] as const).map((days) => (
@@ -1685,8 +1742,8 @@ function DonorPortalContent() {
             )}
             <p className="text-[11px] leading-relaxed text-ink-500 dark:text-zinc-400">
               {isFr
-                ? "Aucune donnée personnelle n'est scellée dans le registre SHA-256. Vous recevrez un code MLG-XXXX-XXXX privé pour vérifier votre livraison à tout moment."
-                : "Your real name, email, and bank ref are never written to the SHA-256 ledger. You'll receive a private MLG-XXXX-XXXX code to self-verify delivery anytime."}
+                ? "Votre nom, votre e-mail et votre référence bancaire restent strictement privés. Vous recevrez un code MLG-XXXX-XXXX pour suivre votre livraison à tout moment."
+                : "Your real name, email, and transfer reference stay strictly private. You will get a private MLG-XXXX-XXXX code to check the delivery receipt anytime."}
             </p>
           </div>
 

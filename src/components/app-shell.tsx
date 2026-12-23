@@ -9,10 +9,9 @@ import {
   Moon,
   LogOut,
   LogIn,
-  Camera,
   HeartHandshake,
   ShieldAlert,
-  FileCheck2,
+  Home,
   Building2,
   AlertTriangle,
   CheckCircle2,
@@ -32,6 +31,7 @@ export function StatusPill({
     | "VERIFIED"
     | "NEEDS_REVIEW"
     | "FLAGGED"
+    | "UNVERIFIED_OVERDUE"
     | "PENDING"
     | "SAFEGUARDING"
     | "CLEAN"
@@ -51,6 +51,8 @@ export function StatusPill({
     PENDING:
       "bg-surface-sub text-ink-500 border-border dark:bg-dark-surface dark:text-zinc-400 dark:border-dark-border",
     FLAGGED:
+      "bg-rose-50 text-status-flagged border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60",
+    UNVERIFIED_OVERDUE:
       "bg-rose-50 text-status-flagged border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60",
     SAFEGUARDING:
       "bg-indigo-50 text-status-safeguarding border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60",
@@ -120,38 +122,31 @@ function AppHeaderInner() {
         },
         {
           href: "/",
-          label: t.nav.ledger,
-          shortLabel: isFr ? "Registre" : "Ledger",
-          icon: FileCheck2,
-          show: true,
-        },
-        {
-          href: "/developers",
-          label: "API",
-          shortLabel: "API",
-          icon: Code2,
+          label: t.nav.home,
+          shortLabel: t.nav.home,
+          icon: Home,
           show: true,
         },
       ]
     : [
         {
           href: "/",
-          label: t.nav.ledger,
-          shortLabel: isFr ? "Registre" : "Ledger",
-          icon: FileCheck2,
+          label: t.nav.home,
+          shortLabel: t.nav.home,
+          icon: Home,
           show: true,
         },
         {
           href: "/org",
-          label: t.nav.fieldCapture,
-          shortLabel: isFr ? "Capture" : "Capture",
-          icon: Camera,
+          label: isFr ? "Organisation" : "Organization",
+          shortLabel: isFr ? "Foyer" : "Org",
+          icon: Building2,
           show: actor?.role === "ADMIN",
         },
         {
           href: "/donor",
           label: t.nav.donor,
-          shortLabel: isFr ? "Foyers" : "Homes",
+          shortLabel: isFr ? "Donner" : "Donors",
           icon: HeartHandshake,
           show:
             (!actor && !authLoading) ||
@@ -167,8 +162,8 @@ function AppHeaderInner() {
         },
         {
           href: "/apply",
-          label: isFr ? "Inscrire une organisation" : "Register Organization",
-          shortLabel: isFr ? "Inscrire" : "Register",
+          label: t.nav.apply,
+          shortLabel: t.nav.apply,
           icon: Building2,
           show: !actor && !authLoading,
         },
@@ -177,7 +172,7 @@ function AppHeaderInner() {
           label: "API",
           shortLabel: "API",
           icon: Code2,
-          show: true,
+          show: actor?.role === "ADMIN",
         },
         {
           href: "/admin",
@@ -193,189 +188,202 @@ function AppHeaderInner() {
     <>
       <TopNavProgress />
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur dark:border-dark-border dark:bg-dark-surface/95 print:hidden">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link
-          href={isOrgStaff ? "/org" : "/"}
-          className="flex items-center gap-2.5 group"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest-900 text-white shadow-xs transition-transform group-hover:scale-105">
-            <ShieldCheck className="h-4.5 w-4.5 text-sunburst" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-ink-900 dark:text-white">
-            Maliga
-          </span>
-        </Link>
-
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-1 rounded-full border border-border bg-surface-sub p-1 dark:border-dark-border dark:bg-dark-canvas"
-        >
-          {visibleNavItems
-            .filter((item) => !(isOrgStaff && item.href.includes("tab=profile")))
-            .map((item) => {
-            const baseHref = item.href.split("?")[0];
-            const isProfileLink = item.href.includes("tab=profile");
-            const isDonationsLink = item.href.includes("tab=donations");
-            const active = isProfileLink
-              ? isOrgProfileActive
-              : isDonationsLink
-                ? isDonorDonationsActive
-                : baseHref === "/donor"
-                  ? pathname.startsWith("/donor") && !isDonorDonationsActive
-                  : baseHref === "/org" && isOrgStaff
-                    ? pathname.startsWith("/org")
-                    : baseHref === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(baseHref);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-forest-900 text-white shadow-xs"
-                    : "text-ink-500 hover:text-ink-900 dark:text-zinc-400 dark:hover:text-white"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          {/* Bilingual EN / FR Switcher */}
-          <div
-            role="group"
-            aria-label="Language Switcher"
-            className="flex items-center rounded-full border border-border bg-surface-sub p-0.5 text-xs font-semibold dark:border-dark-border dark:bg-dark-canvas"
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Link
+            href={isOrgStaff ? "/org" : "/"}
+            className="flex items-center gap-2.5 group"
           >
-            <button
-              type="button"
-              onClick={() => setLang("en")}
-              className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
-                lang === "en"
-                  ? "bg-forest-900 text-white"
-                  : "text-ink-500 hover:text-ink-900 dark:text-zinc-400"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang("fr")}
-              className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
-                lang === "fr"
-                  ? "bg-forest-900 text-white"
-                  : "text-ink-500 hover:text-ink-900 dark:text-zinc-400"
-              }`}
-            >
-              FR
-            </button>
-          </div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest-900 text-white shadow-xs transition-transform group-hover:scale-105">
+              <ShieldCheck className="h-4.5 w-4.5 text-sunburst" />
+            </div>
+            <span className="text-base font-bold tracking-tight text-ink-900 dark:text-white">
+              Maliga
+            </span>
+          </Link>
 
-          {/* Light / Dark Mode Toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "light" ? "Switch to dark mode" : "Switch to light mode"
-            }
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink-500 hover:text-ink-900 dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-300 cursor-pointer"
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden md:flex items-center gap-1 rounded-full border border-border bg-surface-sub p-1 dark:border-dark-border dark:bg-dark-canvas"
           >
-            {theme === "light" ? (
-              <Moon className="h-4 w-4" />
-            ) : (
-              <Sun className="h-4 w-4" />
-            )}
-          </button>
-
-          {/* Auth Action */}
-          {authLoading && !actor ? (
-            <div className="h-8 w-20 animate-pulse rounded-full bg-surface-sub dark:bg-dark-canvas" />
-          ) : actor ? (
-            <div className="flex items-center gap-2">
-              {isOrgStaff ? (
-                <Link
-                  href="/org?tab=profile"
-                  title={isFr ? "Voir mon profil et statut" : "View Profile & Status"}
-                  className={`hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 ${
-                    isOrgProfileActive
-                      ? "ring-2 ring-forest-900/40 dark:ring-sunburst/70 "
-                      : ""
-                  }${
-                    orgStatus === "VERIFIED"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                      : orgStatus === "SUSPENDED"
-                        ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
-                        : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                  }`}
-                >
-                  {orgStatus === "VERIFIED" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-verified" />
-                  ) : (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-tangerine" />
-                  )}
-                  <span className="max-w-[140px] truncate">
-                    {actor.organizationName ?? actor.name ?? actor.email}
-                  </span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                      orgStatus === "VERIFIED"
-                        ? "bg-status-verified text-white"
-                        : orgStatus === "SUSPENDED"
-                          ? "bg-rose-600 text-white"
-                          : "bg-tangerine text-white"
+            {visibleNavItems
+              .filter(
+                (item) => !(isOrgStaff && item.href.includes("tab=profile"))
+              )
+              .map((item) => {
+                const baseHref = item.href.split("?")[0];
+                const isProfileLink = item.href.includes("tab=profile");
+                const isDonationsLink = item.href.includes("tab=donations");
+                const active = isProfileLink
+                  ? isOrgProfileActive
+                  : isDonationsLink
+                    ? isDonorDonationsActive
+                    : baseHref === "/donor"
+                      ? pathname.startsWith("/donor") &&
+                        !isDonorDonationsActive
+                      : baseHref === "/org" && isOrgStaff
+                        ? pathname.startsWith("/org")
+                        : baseHref === "/"
+                          ? pathname === "/"
+                          : pathname.startsWith(baseHref);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-forest-900 text-white shadow-xs"
+                        : "text-ink-500 hover:text-ink-900 dark:text-zinc-400 dark:hover:text-white"
                     }`}
                   >
-                    {orgStatus === "VERIFIED"
-                      ? isFr
-                        ? "Vérifié"
-                        : "Verified"
-                      : orgStatus === "SUSPENDED"
-                        ? isFr
-                          ? "Suspendu"
-                          : "Suspended"
-                        : isFr
-                          ? "Non vérifié"
-                          : "Unverified"}
-                  </span>
-                </Link>
-              ) : (
-                <div className="hidden lg:flex flex-col text-right">
-                  <span className="text-xs font-semibold text-ink-900 dark:text-white leading-none">
-                    {actor.name ?? actor.email}
-                  </span>
-                  <span className="tabular-mono text-[10px] font-semibold text-forest-800 dark:text-emerald-400">
-                    {actor.role}
-                  </span>
-                </div>
-              )}
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {/* Bilingual EN / FR Switcher */}
+            <div
+              role="group"
+              aria-label="Language Switcher"
+              className="flex items-center rounded-full border border-border bg-surface-sub p-0.5 text-xs font-semibold dark:border-dark-border dark:bg-dark-canvas"
+            >
               <button
                 type="button"
-                onClick={() => void signOut()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
+                onClick={() => setLang("en")}
+                className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+                  lang === "en"
+                    ? "bg-forest-900 text-white"
+                    : "text-ink-500 hover:text-ink-900 dark:text-zinc-400"
+                }`}
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t.nav.signOut}</span>
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("fr")}
+                className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+                  lang === "fr"
+                    ? "bg-forest-900 text-white"
+                    : "text-ink-500 hover:text-ink-900 dark:text-zinc-400"
+                }`}
+              >
+                FR
               </button>
             </div>
-          ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-950 transition-colors"
+
+            {/* Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "light"
+                  ? "Switch to dark mode"
+                  : "Switch to light mode"
+              }
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink-500 hover:text-ink-900 dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-300 cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5" />
-              {t.nav.signIn}
-            </Link>
-          )}
+              {theme === "light" ? (
+                <Moon className="h-4 w-4" />
+              ) : (
+                <Sun className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Auth Action */}
+            {authLoading && !actor ? (
+              <div className="h-8 w-20 animate-pulse rounded-full bg-surface-sub dark:bg-dark-canvas" />
+            ) : actor ? (
+              <div className="flex items-center gap-2">
+                {isOrgStaff ? (
+                  <Link
+                    href="/org?tab=profile"
+                    title={
+                      isFr
+                        ? "Voir mon profil et statut"
+                        : "View Profile & Status"
+                    }
+                    className={`hidden sm:inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 ${
+                      isOrgProfileActive
+                        ? "ring-2 ring-forest-900/40 dark:ring-sunburst/70 "
+                        : ""
+                    }${
+                      orgStatus === "VERIFIED"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        : orgStatus === "SUSPENDED"
+                          ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                          : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                    }`}
+                  >
+                    {orgStatus === "VERIFIED" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-verified" />
+                    ) : (
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-tangerine" />
+                    )}
+                    <span className="max-w-[140px] truncate">
+                      {actor.organizationName ?? actor.name ?? actor.email}
+                    </span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                        orgStatus === "VERIFIED"
+                          ? "bg-status-verified text-white"
+                          : orgStatus === "SUSPENDED"
+                            ? "bg-rose-600 text-white"
+                            : "bg-tangerine text-white"
+                      }`}
+                    >
+                      {orgStatus === "VERIFIED"
+                        ? isFr
+                          ? "Vérifié"
+                          : "Verified"
+                        : orgStatus === "SUSPENDED"
+                          ? isFr
+                            ? "Suspendu"
+                            : "Suspended"
+                          : isFr
+                            ? "En attente"
+                            : "Reviewing"}
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="hidden lg:flex flex-col text-right">
+                    <span className="text-xs font-semibold text-ink-900 dark:text-white leading-none">
+                      {actor.name ?? actor.email}
+                    </span>
+                    <span className="text-[10px] font-semibold text-forest-800 dark:text-emerald-400">
+                      {actor.role === "ADMIN"
+                        ? "Admin"
+                        : isFr
+                          ? "Donateur"
+                          : "Supporter"}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink-900 hover:bg-surface-sub dark:border-dark-border dark:bg-dark-canvas dark:text-zinc-200 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.nav.signOut}</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-950 transition-colors"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                {t.nav.signIn}
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
       </header>
 
-      {/* Impossible-to-Miss Global Verification Status Banner for Unverified Organizations */}
+      {/* Clear Verification Banner for Unverified Organizations */}
       {isOrgUnverified && (
         <div
           role="status"
@@ -395,11 +403,11 @@ function AppHeaderInner() {
                   <span className="rounded-full bg-sunburst px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-forest-900">
                     {orgStatus === "SUSPENDED"
                       ? isFr
-                        ? "COMPTE SUSPENDU"
-                        : "ACCOUNT SUSPENDED"
+                        ? "COMPTE EN PAUSE"
+                        : "ACCOUNT PAUSED"
                       : isFr
-                        ? "NON VÉRIFIÉ · EN ATTENTE"
-                        : "NOT VERIFIED YET"}
+                        ? "EN COURS DE VÉRIFICATION"
+                        : "BEING REVIEWED"}
                   </span>
                   <p className="text-sm font-bold leading-snug text-white">
                     {actor.organizationName
@@ -407,21 +415,21 @@ function AppHeaderInner() {
                       : ""}
                     {orgStatus === "SUSPENDED"
                       ? isFr
-                        ? "Votre organisation est actuellement suspendue."
-                        : "Your organization is currently suspended."
+                        ? "Votre organisation est actuellement en pause."
+                        : "Your organization is currently paused."
                       : isFr
-                        ? "Vérification Trust Ops en cours avant publication aux donateurs"
-                        : "Pending Trust Ops verification before going live to donors"}
+                        ? "Notre équipe vérifie votre profil avant publication"
+                        : "Our team is checking your details before your page goes live"}
                   </p>
                 </div>
                 <p className="mt-0.5 text-xs text-amber-100/90">
                   {orgStatus === "SUSPENDED"
                     ? isFr
-                      ? "Contactez Trust Ops pour réactiver votre profil public."
-                      : "Contact Trust Ops to resolve and restore public visibility."
+                      ? "Contactez notre équipe pour réactiver votre page publique."
+                      : "Reach out to our team to restore your public page."
                     : isFr
-                      ? "Votre foyer est masqué aux donateurs jusqu'à validation. Complétez votre profil, vos documents MINAS et vos besoins ci-dessous."
-                      : "Your home is hidden from donors until approved. You can review your profile, upload legal docs, and draft needs while waiting."}
+                      ? "Votre page reste cachée aux donateurs jusqu'à validation. Vous pouvez déjà compléter vos infos et vos besoins."
+                      : "Your page stays hidden from donors until approved. You can still update your details and list what you need while waiting."}
                 </p>
               </div>
             </div>
@@ -436,7 +444,7 @@ function AppHeaderInner() {
         </div>
       )}
 
-      {/* Sleek Floating Mobile Bottom Navigation Dock (unified across every screen on mobile) */}
+      {/* Sleek Floating Mobile Bottom Navigation Dock */}
       {visibleNavItems.length > 0 && (
         <nav
           aria-label="Mobile Navigation"

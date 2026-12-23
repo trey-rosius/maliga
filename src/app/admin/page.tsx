@@ -40,6 +40,14 @@ function formatOrgType(orgType: string): string {
       return "Children's Home";
     case "COMMUNITY_KITCHEN":
       return "Community Kitchen";
+    case "EVENT_ORGANIZER":
+      return "Community Event";
+    case "COMMUNITY":
+      return "Community Project";
+    case "LOCAL_NGO":
+      return "Local NGO";
+    case "SCHOOL_PROGRAM":
+      return "School Program";
     case "RURAL_SCHOOL":
       return "Rural School";
     default:

@@ -360,15 +360,15 @@ export default function ApplyOrganizationPage() {
               <ShieldCheck className="h-5 w-5 text-forest-900 dark:text-emerald-400" />
               <h2 className="text-sm font-bold text-ink-900 dark:text-white">
                 {isFr
-                  ? "1. Profil Public de la Structure (Visible après validation)"
-                  : "1. Public Directory Profile (Visible only after verification)"}
+                  ? "1. À propos de votre groupe (Visible après validation)"
+                  : "1. About your organization (Visible once approved)"}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold">
-                  {isFr ? "Nom de la structure / orphelinat" : "Organization / Orphanage Name"}
+                  {isFr ? "Nom de votre organisation ou projet" : "Organization or group name"}
                 </label>
                 <input
                   required
@@ -382,7 +382,7 @@ export default function ApplyOrganizationPage() {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  {isFr ? "Catégorie de structure" : "Organization Type"}
+                  {isFr ? "Quel type de groupe êtes-vous ?" : "What kind of group are you?"}
                 </label>
                 <select
                   value={orgType}
@@ -426,32 +426,32 @@ export default function ApplyOrganizationPage() {
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold">
                   {isFr
-                    ? "Pack de règles de vérification IA & confidentialité carte"
-                    : "AI Verification Policy Pack & Map Privacy Rule"}
+                    ? "Quel genre de travail fait votre groupe ?"
+                    : "What kind of work does your group do?"}
                 </label>
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   {(
                     [
                       {
                         id: "CHILD_SAFEGUARDING_FOOD",
-                        titleEn: "Child Safety & Food",
-                        titleFr: "Protection & Vivres",
-                        subEn: "Minor quarantine · XAF price bands · City cluster pin",
-                        subFr: "Quarantaine mineurs · Prix XAF · Zone de ville",
+                        titleEn: "Food & Child Care",
+                        titleFr: "Alimentation & Enfance",
+                        subEn: "Children's faces & exact address stay hidden · fair price checks",
+                        subFr: "Visages et adresse masqués · vérification des prix locaux",
                       },
                       {
                         id: "EVENT_SPONSORSHIP",
-                        titleEn: "Event Sponsorship",
-                        titleFr: "Parrainage Événement",
-                        subEn: "Invoice vs setup photo · Exact venue map pin",
-                        subFr: "Facture vs salle · Lieu exact sur carte",
+                        titleEn: "Community Event",
+                        titleFr: "Événement communautaire",
+                        subEn: "Vendor receipts & event photos · public event venue on map",
+                        subFr: "Reçus prestataires & photos · lieu public sur la carte",
                       },
                       {
                         id: "COMMUNITY_MILESTONE",
-                        titleEn: "Community Milestone",
-                        titleFr: "Projet Communautaire",
-                        subEn: "Contractor receipts · Progress photos · Neighborhood pin",
-                        subFr: "Factures travaux · Photos jalons · Quartier",
+                        titleEn: "Community Project",
+                        titleFr: "Projet communautaire",
+                        subEn: "Before/after photos · local receipts · neighborhood area",
+                        subFr: "Photos avant/après · reçus locaux · zone du quartier",
                       },
                     ] as const
                   ).map((pack) => {
@@ -482,8 +482,8 @@ export default function ApplyOrganizationPage() {
               <div>
                 <label className="block text-xs font-semibold">
                   {isFr
-                    ? "Nombre de bénéficiaires / enfants pris en charge"
-                    : "Estimated Beneficiaries / Children Served"}
+                    ? "Combien de personnes aidez-vous ?"
+                    : "How many people or children do you serve?"}
                 </label>
                 <input
                   type="number"
@@ -498,8 +498,8 @@ export default function ApplyOrganizationPage() {
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold">
                   {isFr
-                    ? "Ville & Région UNIQUEMENT (ne jamais mettre l'adresse exacte ici)"
-                    : "City & Region ONLY (Never put exact street address here)"}
+                    ? "Ville ou région (ne mettez jamais l'adresse exacte ici)"
+                    : "City or region (never put your exact street address here)"}
                 </label>
                 <input
                   required
@@ -512,7 +512,7 @@ export default function ApplyOrganizationPage() {
             </div>
           </section>
 
-          {/* Section 2: Private Director Contact + Better Auth Credentials */}
+          {/* Section 2: How can we reach you? */}
           <section className="space-y-4 rounded-2xl border border-indigo-200 bg-surface p-6 dark:border-indigo-900/70 dark:bg-dark-surface">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -520,13 +520,13 @@ export default function ApplyOrganizationPage() {
                 <div>
                   <h2 className="text-sm font-bold text-ink-900 dark:text-white">
                     {isFr
-                      ? "2. Contact Privé du Responsable & Connexion"
-                      : "2. Private Director Contact & Login"}
+                      ? "2. Comment pouvons-nous vous joindre ?"
+                      : "2. How can we reach you?"}
                   </h2>
                   <p className="text-xs text-ink-500 dark:text-zinc-400">
                     {isFr
-                      ? "Strictement confidentiel — uniquement utilisé par notre équipe pour vérifier votre structure."
-                      : "Strictly private — used only by our team to verify your home, never shown publicly."}
+                      ? "Gardé strictement privé — utilisé uniquement par notre équipe pour confirmer votre identité."
+                      : "Kept strictly private — used only by our team to confirm your details, never shown publicly."}
                   </p>
                 </div>
               </div>
@@ -1108,8 +1108,8 @@ export default function ApplyOrganizationPage() {
             <p className="flex items-center gap-1.5 text-xs text-ink-500 dark:text-zinc-400">
               <CheckCircle2 className="h-4 w-4 text-status-verified" />
               {isFr
-                ? "Gratuit · 0 % de commission · Les fonds vont directement à votre fournisseur vérifié ou à votre organisation."
-                : "Free · 0% platform custody fees · Funds go directly to your vetted supplier or verified organization."}
+                ? "Gratuit · 0 % de frais · Les fonds vont directement à votre fournisseur vérifié ou à votre organisation."
+                : "Free · 0% fees · Funds go directly to your vetted supplier or verified organization."}
             </p>
             <button
               type="submit"
